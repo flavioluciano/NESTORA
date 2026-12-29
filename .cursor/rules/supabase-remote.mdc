@@ -1,0 +1,19 @@
+---
+description: Apply Nestora backend changes remotely on the hosted Supabase project
+alwaysApply: true
+---
+
+# Remote Supabase backend
+
+Hosted project: `gestoraos` (`wzzobdodsewgqcbvxjhn`), URL `https://wzzobdodsewgqcbvxjhn.supabase.co`.
+
+When an app change needs schema, RLS, storage, auth, functions, or project config:
+
+1. Write the change in `supabase/migrations/` or `supabase/config.toml`.
+2. Apply it remotely with Supabase MCP (`apply_migration`, `execute_sql`) or the CLI (`supabase db push`, `supabase config push --project-ref wzzobdodsewgqcbvxjhn --yes`).
+3. Verify with MCP (`list_tables`, `list_migrations`) or a remote query.
+4. Keep going without opening the Supabase Dashboard.
+
+Never put the secret/service_role key in Vite env. Use only the publishable key in `.env.local`.
+Load `SUPABASE_ACCESS_TOKEN` from `.env.supabase.local`. Never print it, never commit it, and never ask the user to paste it in chat.
+Do not touch unrelated projects (`lojify`, `financaie`).

@@ -1,0 +1,211 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  /* Nestora Brand Palette */
+  --color-forest: #21483C;
+  --color-forest-deep: #17342B;
+  --color-forest-light: #2B5D4D;
+  --color-sage: #91AD9C;
+  --color-sage-soft: #DCE6DF;
+  --color-sage-muted: #EBF1ED;
+  --color-ivory: #F7F5EF;
+  --color-ivory-warm: #EFECE3;
+  --color-ivory-card: #FFFFFF;
+  --color-champagne: #C5A476;
+  --color-champagne-soft: #EFE6D5;
+  --color-champagne-deep: #9E7E50;
+  --color-ink: #202723;
+  --color-ink-muted: #5C6861;
+  --color-ink-subtle: #88948D;
+
+  /* Semantic tokens */
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-fg);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-fg);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-fg);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-fg);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-fg);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-fg);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-fg);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Typography */
+  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: "Cormorant Garamond", Georgia, Cambria, serif;
+
+  /* Radii */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
+
+  /* Subtle editorial shadows */
+  --shadow-soft: 0 1px 2px rgba(32, 39, 35, 0.04), 0 4px 16px rgba(32, 39, 35, 0.035);
+  --shadow-card: 0 1px 3px rgba(32, 39, 35, 0.05), 0 8px 24px -8px rgba(32, 39, 35, 0.06);
+  --shadow-hero: 0 12px 36px -12px rgba(23, 52, 43, 0.35), 0 2px 8px rgba(23, 52, 43, 0.12);
+}
+
+:root {
+  --bg: #F6F4EE;
+  --fg: #1C2622;
+  --card: #FFFFFF;
+  --card-fg: #1C2622;
+  --popover: #FFFFFF;
+  --popover-fg: #1C2622;
+  --primary: #146356;
+  --primary-fg: #FFFFFF;
+  --secondary: #ECE8DF;
+  --secondary-fg: #1C2622;
+  --muted: #EFECE4;
+  --muted-fg: #54645C;
+  --accent: #E2F1EC;
+  --accent-fg: #0F5C4E;
+  --destructive: #D14343;
+  --destructive-fg: #FFFFFF;
+  --border: rgba(28, 38, 34, 0.085);
+  --input: rgba(28, 38, 34, 0.14);
+  --ring: #0F766E;
+  --surface-subtle: #F1EEE6;
+  --surface-elevated: #FFFFFF;
+  --sidebar-bg: #FCFBF8;
+  --sidebar-border: rgba(28, 38, 34, 0.075);
+  --success: #059669;
+  --warning: #D97706;
+  --info: #2563EB;
+}
+
+.dark {
+  --bg: #0D1412;
+  --fg: #EEF2EF;
+  --card: #151E1B;
+  --card-fg: #EEF2EF;
+  --popover: #192420;
+  --popover-fg: #EEF2EF;
+  --primary: #2DD4BF;
+  --primary-fg: #0A1714;
+  --secondary: #1E2A26;
+  --secondary-fg: #EEF2EF;
+  --muted: #1B2521;
+  --muted-fg: #94A89F;
+  --accent: #1B332C;
+  --accent-fg: #99F6E4;
+  --destructive: #F87171;
+  --destructive-fg: #1A0B0B;
+  --border: rgba(238, 242, 239, 0.09);
+  --input: rgba(238, 242, 239, 0.15);
+  --ring: #2DD4BF;
+  --surface-subtle: #121A17;
+  --surface-elevated: #1B2622;
+  --sidebar-bg: #0A100E;
+  --sidebar-border: rgba(238, 242, 239, 0.07);
+  --success: #34D399;
+  --warning: #FBBF24;
+  --info: #60A5FA;
+}
+
+* {
+  border-color: var(--border);
+}
+
+html, body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(at 0% 0%, rgba(15, 118, 110, 0.055) 0px, transparent 48%),
+    radial-gradient(at 100% 0%, rgba(217, 119, 6, 0.055) 0px, transparent 44%),
+    radial-gradient(at 80% 100%, rgba(37, 99, 235, 0.04) 0px, transparent 48%);
+  background-attachment: fixed;
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.dark body {
+  background-image:
+    radial-gradient(at 0% 0%, rgba(20, 184, 166, 0.09) 0px, transparent 48%),
+    radial-gradient(at 100% 0%, rgba(245, 158, 11, 0.07) 0px, transparent 44%),
+    radial-gradient(at 85% 100%, rgba(124, 58, 237, 0.08) 0px, transparent 48%);
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+  letter-spacing: -0.015em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(145, 173, 156, 0.35);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(145, 173, 156, 0.6);
+}
+
+/* Paper grain texture utility for subtle editorial depth */
+.bg-nestora-hero {
+  background:
+    radial-gradient(110% 95% at 95% 0%, rgba(245, 158, 11, 0.30) 0%, rgba(245, 158, 11, 0) 50%),
+    radial-gradient(85% 95% at 0% 100%, rgba(20, 184, 166, 0.30) 0%, rgba(20, 184, 166, 0) 55%),
+    radial-gradient(60% 70% at 52% 10%, rgba(56, 189, 248, 0.16) 0%, rgba(56, 189, 248, 0) 55%),
+    linear-gradient(135deg, #134E4A 0%, #1B4338 52%, #1E3A5F 100%);
+}
+
+.dark .bg-nestora-hero {
+  background:
+    radial-gradient(110% 95% at 95% 0%, rgba(245, 158, 11, 0.25) 0%, rgba(245, 158, 11, 0) 50%),
+    radial-gradient(85% 95% at 0% 100%, rgba(45, 212, 191, 0.24) 0%, rgba(45, 212, 191, 0) 55%),
+    radial-gradient(60% 70% at 52% 10%, rgba(99, 102, 241, 0.18) 0%, rgba(99, 102, 241, 0) 55%),
+    linear-gradient(135deg, #0E3B37 0%, #15332A 52%, #162945 100%);
+}
+
+/* Privacy blur */
+.privacy-blur {
+  filter: blur(7px);
+  user-select: none;
+  transition: filter 0.2s ease;
+}
+
+.nestora-modal-body > form,
+.nestora-modal-body > div {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.nestora-modal-body > form > [data-modal-actions],
+.nestora-modal-body > div > [data-modal-actions] {
+  margin-top: auto;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

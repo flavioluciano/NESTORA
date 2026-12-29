@@ -1,0 +1,2 @@
+-- Local seed is intentionally empty. Household demo data is created in the app
+-- on first login and then stored in family_snapshots.
