@@ -1,0 +1,15 @@
+---
+description: Commit and deploy Nestora whenever a task is finished
+alwaysApply: true
+---
+
+# Commit and deploy after finishing
+
+When a requested change is complete and verified, commit the work and deploy to Cloudflare without waiting for another prompt.
+
+1. Commit the relevant project files. Keep secrets, `.env*`, and local tokens out of the commit.
+2. Run `npm run deploy` from the project root.
+3. Confirm the Worker at `https://nestora.flaviolucianordc.workers.dev` responds.
+4. Report the commit and the live URL with the result.
+
+Do not push unless the user asks. Keep Cloudflare and Supabase secrets out of chat, Vite env, and commits.

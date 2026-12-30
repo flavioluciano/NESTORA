@@ -183,22 +183,36 @@ export function AppShell() {
       {/* Workspace footer */}
       <div className="shrink-0 border-t border-[var(--sidebar-border)] p-3">
         {!collapsed ? (
-          <div className="flex items-center gap-2.5 rounded-xl bg-[var(--card)]/70 p-2">
-            {primaryMember && (
-              <MemberAvatar
-                initials={primaryMember.initials}
-                color={primaryMember.avatarColor}
-                size="sm"
-              />
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[12px] font-semibold text-[var(--fg)]">
-                {settings.familyName}
-              </p>
-              <p className="truncate text-[10.5px] text-[var(--muted-fg)]">
-                {settings.country} · {settings.primaryCurrency} · {settings.currentPlan.toUpperCase()}
-              </p>
+          <div className="space-y-2">
+            <div className="flex items-center gap-2.5 rounded-xl bg-[var(--card)]/70 p-2">
+              {primaryMember && (
+                <MemberAvatar
+                  initials={primaryMember.initials}
+                  color={primaryMember.avatarColor}
+                  size="sm"
+                />
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[12px] font-semibold text-[var(--fg)]">
+                  {settings.familyName}
+                </p>
+                <p className="truncate text-[10.5px] text-[var(--muted-fg)]">
+                  {settings.country} · {settings.primaryCurrency} · {settings.currentPlan.toUpperCase()}
+                </p>
+              </div>
             </div>
+            {configured && user && (
+              <button
+                onClick={() => {
+                  onLinkClick?.()
+                  void signOut()
+                }}
+                className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-[12.5px] font-medium text-[var(--muted-fg)] transition hover:bg-[var(--muted)] hover:text-[var(--fg)] cursor-pointer lg:hidden"
+              >
+                <LogOut className="h-4 w-4" />
+                {t('settings.signOut')}
+              </button>
+            )}
           </div>
         ) : (
           <div className="flex justify-center">
@@ -279,31 +293,31 @@ export function AppShell() {
         )}
       >
         {/* Top bar */}
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg)]/85 px-4 backdrop-blur-md sm:px-6 lg:px-8 no-print">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 overflow-hidden border-b border-[var(--border)] bg-[var(--bg)]/85 px-3 backdrop-blur-md sm:gap-3 sm:px-6 lg:px-8 no-print">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="rounded-xl p-2 text-[var(--fg)] hover:bg-[var(--muted)] lg:hidden"
+              className="shrink-0 rounded-xl p-2 text-[var(--fg)] hover:bg-[var(--muted)] lg:hidden"
               aria-label={t('app.openMenu')}
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div className="hidden sm:flex items-center gap-2 text-[12.5px] min-w-0">
-              <span className="text-[var(--muted-fg)] truncate">
+            <div className="hidden min-w-0 items-center gap-2 text-[12.5px] sm:flex">
+              <span className="truncate text-[var(--muted-fg)]">
                 {activeNav ? t(activeNav.groupLabelKey) : 'Nestora'}
               </span>
               <span className="text-[var(--muted-fg)]/50">/</span>
-              <span className="font-semibold text-[var(--fg)] truncate">
+              <span className="truncate font-semibold text-[var(--fg)]">
                 {activeNav ? t(activeNav.labelKey) : t('nav.home')}
               </span>
             </div>
-            <div className="sm:hidden">
-              <NestoraLogo size="sm" />
+            <div className="shrink-0 sm:hidden">
+              <NestoraLogo collapsed size="sm" />
             </div>
           </div>
 
           {/* Right controls */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             {/* Demo badge (desktop) */}
             <span className="hidden xl:inline-flex items-center gap-1.5 rounded-full border border-[#C5A476]/35 bg-[#C5A476]/10 px-2.5 py-1 text-[10.5px] font-semibold text-[#8A6A3B] dark:text-[#E2C9A0]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#C5A476]" />
@@ -322,7 +336,7 @@ export function AppShell() {
                 onClick={() =>
                   updateSettings({ language: settings.language === 'pt-BR' ? 'en-IE' : 'pt-BR' })
                 }
-                className="rounded-lg px-2 py-1 text-[var(--fg)] transition hover:bg-[var(--muted)] cursor-pointer"
+                className="rounded-lg px-1.5 py-1 text-[var(--fg)] transition hover:bg-[var(--muted)] cursor-pointer sm:px-2"
                 title={t('settings.language')}
                 aria-label={t('settings.language')}
               >
@@ -335,7 +349,7 @@ export function AppShell() {
                     primaryCurrency: settings.primaryCurrency === 'EUR' ? 'BRL' : 'EUR',
                   })
                 }
-                className="rounded-lg px-2 py-1 text-[#21483C] dark:text-[#91AD9C] transition hover:bg-[var(--muted)] cursor-pointer tabular-nums"
+                className="rounded-lg px-1.5 py-1 text-[#21483C] dark:text-[#91AD9C] transition hover:bg-[var(--muted)] cursor-pointer tabular-nums sm:px-2"
                 title={t('settings.primaryCurrency')}
                 aria-label={t('settings.primaryCurrency')}
               >
@@ -398,10 +412,10 @@ export function AppShell() {
             {/* Universal Quick Add */}
             <button
               onClick={() => setQuickAddOpen(true)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#21483C] px-3 text-[12.5px] font-semibold text-[#F7F5EF] shadow-xs transition hover:bg-[#193A30] dark:bg-[#91AD9C] dark:text-[#111614] cursor-pointer"
+              className="hidden h-9 items-center gap-1.5 rounded-xl bg-[#21483C] px-3 text-[12.5px] font-semibold text-[#F7F5EF] shadow-xs transition hover:bg-[#193A30] dark:bg-[#91AD9C] dark:text-[#111614] cursor-pointer lg:inline-flex"
             >
               <Plus className="h-4 w-4" />
-              <span className="hidden sm:inline">{t('app.quickAdd')}</span>
+              <span>{t('app.quickAdd')}</span>
             </button>
 
             {configured && user && (
@@ -409,7 +423,7 @@ export function AppShell() {
                 onClick={() => {
                   void signOut()
                 }}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--muted-fg)] transition hover:text-[var(--fg)] cursor-pointer"
+                className="hidden h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--muted-fg)] transition hover:text-[var(--fg)] cursor-pointer lg:flex"
                 title={t('settings.signOut')}
                 aria-label={t('settings.signOut')}
               >
