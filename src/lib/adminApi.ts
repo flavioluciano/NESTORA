@@ -47,39 +47,33 @@ export interface AdminAuditRow {
   created_at: string
 }
 
-async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
+async function invokeAdmin<T>(body: Record<string, unknown>): Promise<T> {
   if (!supabase) throw new Error('Supabase is not configured')
-  const { data, error } = await supabase.rpc(fn, args)
+  const { data, error } = await supabase.functions.invoke('nestora-admin', { body })
   if (error) throw error
-  return data as T
+  if (data?.error) throw new Error(String(data.error))
+  return data.data as T
 }
 
 export const adminApi = {
-  overview: () => rpc<AdminOverviewStats>('admin_overview_stats'),
+  overview: () => invokeAdmin<AdminOverviewStats>({ action: 'overview' }),
   listUsers: (search?: string, status?: string) =>
-    rpc<AdminUserRow[]>('admin_list_users', {
-      p_search: search || null,
-      p_status: status && status !== 'all' ? status : null,
+    invokeAdmin<AdminUserRow[]>({
+      action: 'list',
+      search: search || null,
+      status: status && status !== 'all' ? status : null,
     }),
-  getUser: (id: string) => rpc<AdminUserDetail>('admin_get_user', { p_user_id: id }),
+  getUser: (id: string) => invokeAdmin<AdminUserDetail>({ action: 'get', userId: id }),
   createUser: (email: string, password: string, fullName: string, confirm = true) =>
-    rpc<AdminUserDetail>('admin_create_user', {
-      p_email: email,
-      p_password: password,
-      p_full_name: fullName,
-      p_confirm: confirm,
-    }),
+    invokeAdmin<AdminUserDetail>({ action: 'create', email, password, fullName, confirm }),
   updateUser: (id: string, fullName: string, email: string) =>
-    rpc<AdminUserDetail>('admin_update_user', {
-      p_user_id: id,
-      p_full_name: fullName,
-      p_email: email,
-    }),
+    invokeAdmin<AdminUserDetail>({ action: 'update', userId: id, fullName, email }),
   setPassword: (id: string, password: string) =>
-    rpc<AdminUserDetail>('admin_set_password', { p_user_id: id, p_password: password }),
+    invokeAdmin<AdminUserDetail>({ action: 'password', userId: id, password }),
   setBanned: (id: string, banned: boolean) =>
-    rpc<AdminUserDetail>('admin_set_banned', { p_user_id: id, p_banned: banned }),
-  confirmEmail: (id: string) => rpc<AdminUserDetail>('admin_confirm_email', { p_user_id: id }),
-  deleteUser: (id: string) => rpc<{ deleted: boolean; id: string; email: string }>('admin_delete_user', { p_user_id: id }),
-  listAudit: (limit = 40) => rpc<AdminAuditRow[]>('admin_list_audit', { p_limit: limit }),
+    invokeAdmin<AdminUserDetail>({ action: 'ban', userId: id, banned }),
+  confirmEmail: (id: string) => invokeAdmin<AdminUserDetail>({ action: 'confirm', userId: id }),
+  deleteUser: (id: string) =>
+    invokeAdmin<{ deleted: boolean; id: string; email: string }>({ action: 'delete', userId: id }),
+  listAudit: (limit = 40) => invokeAdmin<AdminAuditRow[]>({ action: 'audit', limit }),
 }

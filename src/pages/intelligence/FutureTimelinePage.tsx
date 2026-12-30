@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertTriangle, Calendar, FileClock, Landmark, Palmtree, Receipt, RefreshCw, Target } from 'lucide-react'
-import { Badge, Card, Money, PageHeader } from '@/components/ui/primitives'
+import { Badge, Card, EmptyState, Money, PageHeader } from '@/components/ui/primitives'
 import { useNestoraStore } from '@/store/useNestoraStore'
 import { useFamilyMetrics } from '@/hooks/useFamilyMetrics'
 import { convertCurrency } from '@/lib/currency'
@@ -66,6 +66,13 @@ export function FutureTimelinePage() {
         }
       />
 
+      {timelineItems.length === 0 ? (
+        <EmptyState
+          icon={Calendar}
+          title={t('futureTimeline.emptyTitle')}
+          description={t('futureTimeline.empty')}
+        />
+      ) : (
       <div className="relative pl-6 sm:pl-10">
         <div className="absolute left-2.5 top-2 bottom-2 w-px bg-[var(--border)] sm:left-4" />
         <div className="space-y-4">
@@ -119,6 +126,7 @@ export function FutureTimelinePage() {
           })}
         </div>
       </div>
+      )}
     </div>
   )
 }

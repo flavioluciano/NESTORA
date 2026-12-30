@@ -29,7 +29,6 @@ import {
 import { useNestoraStore } from '@/store/useNestoraStore'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { convertCurrency, formatMoney } from '@/lib/currency'
-import { CASH_FLOW_HISTORY } from '@/data/mockData'
 import { formatDate, formatPeriodLabel } from '@/lib/format'
 import {
   APP_TODAY,
@@ -72,16 +71,6 @@ export function CashClosingsPage() {
     () =>
       periods.map((period) => {
         const summary = summarizeCashPeriod(period, transactions, accounts, primary)
-        if (period.kind === 'monthly' && summary.transactionCount === 0) {
-          const history = CASH_FLOW_HISTORY.find((m) => m.month === period.start.slice(0, 7))
-          if (history) {
-            summary.income = convertCurrency(history.income, 'EUR', primary)
-            summary.expenses = convertCurrency(history.expense, 'EUR', primary)
-            summary.net = summary.income - summary.expenses
-            summary.transfers = convertCurrency(history.savings, 'EUR', primary)
-            summary.paidExpenses = summary.expenses
-          }
-        }
         return {
           period,
           summary,
@@ -136,7 +125,7 @@ export function CashClosingsPage() {
       kind: period.kind,
       periodStart: period.start,
       periodEnd: period.end,
-      closedBy: owner?.id || 'mem_rafael',
+      closedBy: owner?.id || '',
     })
     toast.success(period.kind === 'weekly' ? t('finances.weeklyClosingDone') : t('finances.closingDone'))
   }

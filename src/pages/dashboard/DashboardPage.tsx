@@ -52,8 +52,9 @@ import {
 import { useNestoraStore } from '@/store/useNestoraStore'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { useFamilyMetrics } from '@/hooks/useFamilyMetrics'
-import { CASH_FLOW_HISTORY } from '@/data/mockData'
+import { useHouseholdInsights } from '@/hooks/useHouseholdInsights'
 import { convertCurrency, formatMoney, getExchangeRateLabel } from '@/lib/currency'
+import { buildCashFlowHistory } from '@/lib/cashFlowHistory'
 import { daysUntil, formatDate, formatPeriodLabel, formatRelativeTime } from '@/lib/format'
 import { APP_TODAY, startOfWeekMonday, weeklyPeriodId } from '@/lib/cashClosing'
 
@@ -72,12 +73,12 @@ export function DashboardPage() {
     transactions,
     goals,
     events,
-    insights,
     activity,
     inbox,
     cashClosings,
   } = useNestoraStore()
   const metrics = useFamilyMetrics()
+  const insights = useHouseholdInsights()
   const confirm = useConfirm()
   const [customizeOpen, setCustomizeOpen] = useState(false)
 
@@ -95,14 +96,14 @@ export function DashboardPage() {
 
   const cashFlowChartData = useMemo(
     () =>
-      CASH_FLOW_HISTORY.map((item) => ({
+      buildCashFlowHistory(transactions, primary).map((item) => ({
         month: formatPeriodLabel(item.month, locale, settings.timezone).slice(0, 3),
-        income: Math.round(convertCurrency(item.income, 'EUR', primary)),
-        expense: Math.round(convertCurrency(item.expense, 'EUR', primary)),
-        savings: Math.round(convertCurrency(item.savings, 'EUR', primary)),
-        netWorth: Math.round(convertCurrency(item.netWorth, 'EUR', primary)),
+        income: item.income,
+        expense: item.expense,
+        savings: item.savings,
+        netWorth: item.netWorth,
       })),
-    [locale, primary, settings.timezone]
+    [transactions, locale, primary, settings.timezone]
   )
 
   const spendingData = useMemo(
@@ -150,7 +151,7 @@ export function DashboardPage() {
   const weekClosed = (cashClosings ?? []).some((closing) => closing.id === weeklyPeriodId(startOfWeekMonday(APP_TODAY)))
   const hour = new Date().getHours()
   const greeting = hour < 12 ? t('dashboard.greetingMorning') : hour < 18 ? t('dashboard.greetingAfternoon') : t('dashboard.greetingEvening')
-  const greetingName = members.find((member) => member.role === 'owner')?.nickname || members[0]?.nickname || 'Rafael'
+  const greetingName = members.find((member) => member.role === 'owner')?.nickname || members[0]?.nickname || settings.familyName
 
   const getMember = (id: string) => members.find((m) => m.id === id)
 
@@ -276,10 +277,12 @@ export function DashboardPage() {
                   <span className="text-[38px] font-semibold tracking-[-0.03em] tabular-nums sm:text-[46px] leading-none">
                     <Money amount={metrics.netWorth} currency={primary} decimals={0} />
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#91AD9C]/20 px-2.5 py-1 text-[11.5px] font-semibold text-[#CBE0D2]">
-                    <TrendingUp className="h-3.5 w-3.5" />
-                    {t('dashboard.growthBadge')}
-                  </span>
+                  {transactions.length > 0 ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#91AD9C]/20 px-2.5 py-1 text-[11.5px] font-semibold text-[#CBE0D2]">
+                      <TrendingUp className="h-3.5 w-3.5" />
+                      {t('dashboard.growthBadge')}
+                    </span>
+                  ) : null}
                 </div>
 
                 <div className="mt-5 grid grid-cols-2 gap-4 border-t border-white/12 pt-4 sm:grid-cols-3">
@@ -629,7 +632,7 @@ export function DashboardPage() {
                   <Sparkles className="h-4 w-4 text-[#C5A476]" />
                   <div>
                     <CardTitle>{t('dashboard.aiRecommendations')}</CardTitle>
-                    <CardDescription>{t('app.simulatedAI')}</CardDescription>
+                    <CardDescription>{t('intelligence.banner')}</CardDescription>
                   </div>
                 </div>
                 <Link to="/intelligence">

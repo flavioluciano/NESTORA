@@ -4,18 +4,20 @@ import { toast } from 'sonner'
 import { Plus, Target } from 'lucide-react'
 import { Badge, Button, Card, Input, MemberAvatar, Modal, ModalActions, ModalCancelButton, Money, PageHeader, ProgressBar, Select } from '@/components/ui/primitives'
 import { useNestoraStore } from '@/store/useNestoraStore'
+import { ItemActions } from '@/components/ui/ItemActions'
 import { formatDate } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
 import type { Currency, FinancialGoal } from '@/types'
 
 export function GoalsPage() {
   const { t } = useTranslation()
-  const { goals, members, settings, accounts, addGoal, contributeGoal } = useNestoraStore()
+  const { goals, members, settings, accounts, addGoal, updateGoal, deleteGoal, contributeGoal } = useNestoraStore()
   const cashAccounts = useMemo(
     () => accounts.filter((account) => account.type === 'checking' || account.type === 'savings' || account.type === 'cash' || account.type === 'investment'),
     [accounts]
   )
   const [createOpen, setCreateOpen] = useState(false)
+  const [editing, setEditing] = useState<FinancialGoal | null>(null)
   const [contribGoal, setContribGoal] = useState<FinancialGoal | null>(null)
   const [contribAmount, setContribAmount] = useState('250')
   const [contribMember, setContribMember] = useState(members[0]?.id || '')
@@ -26,29 +28,61 @@ export function GoalsPage() {
   const [currency, setCurrency] = useState<Currency>(settings.primaryCurrency)
   const [targetDate, setTargetDate] = useState('2028-06-01')
 
+  const resetGoalForm = () => {
+    setEditing(null)
+    setTitle('')
+    setTargetAmount('')
+    setCurrency(settings.primaryCurrency)
+    setTargetDate('2028-06-01')
+  }
+
+  const openCreate = () => {
+    resetGoalForm()
+    setCreateOpen(true)
+  }
+
+  const openEdit = (goal: FinancialGoal) => {
+    setEditing(goal)
+    setTitle(goal.title)
+    setTargetAmount(String(goal.targetAmount))
+    setCurrency(goal.currency)
+    setTargetDate(goal.targetDate)
+    setCreateOpen(true)
+  }
+
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim() || !Number(targetAmount)) {
       toast.error(t('family.amountInvalid'))
       return
     }
-    addGoal({
-      title: title.trim(),
-      category: 'holiday',
-      targetAmount: Number(targetAmount),
-      currentAmount: 0,
-      currency,
-      targetDate,
-      monthlyContribution: Math.round(Number(targetAmount) / 18),
-      contributors: [],
-      history: [],
-      color: '#21483C',
-      icon: 'Target',
-    })
-    toast.success(t('family.goalCreated'))
+    if (editing) {
+      updateGoal(editing.id, {
+        title: title.trim(),
+        targetAmount: Number(targetAmount),
+        currency,
+        targetDate,
+        monthlyContribution: Math.round(Number(targetAmount) / 18),
+      })
+      toast.success(t('app.savedNamed', { name: title.trim() }))
+    } else {
+      addGoal({
+        title: title.trim(),
+        category: 'holiday',
+        targetAmount: Number(targetAmount),
+        currentAmount: 0,
+        currency,
+        targetDate,
+        monthlyContribution: Math.round(Number(targetAmount) / 18),
+        contributors: [],
+        history: [],
+        color: '#21483C',
+        icon: 'Target',
+      })
+      toast.success(t('family.goalCreated'))
+    }
     setCreateOpen(false)
-    setTitle('')
-    setTargetAmount('')
+    resetGoalForm()
   }
 
   const openContribute = (goal: FinancialGoal) => {
@@ -65,7 +99,7 @@ export function GoalsPage() {
         title={t('nav.goals')}
         description={t('family.goalsSub')}
         actions={
-          <Button size="sm" onClick={() => setCreateOpen(true)}>
+          <Button size="sm" onClick={openCreate}>
             <Plus className="h-4 w-4" />
             {t('family.newGoalAction')}
           </Button>
@@ -90,7 +124,17 @@ export function GoalsPage() {
                     </p>
                   </div>
                 </div>
-                <Badge variant="sage">{pct}%</Badge>
+                <div className="flex items-center gap-1">
+                  <Badge variant="sage">{pct}%</Badge>
+                  <ItemActions
+                    name={g.title}
+                    onEdit={() => openEdit(g)}
+                    onDelete={() => {
+                      deleteGoal(g.id)
+                      toast.success(t('app.deletedNamed', { name: g.title }))
+                    }}
+                  />
+                </div>
               </div>
 
               <div>
@@ -121,7 +165,7 @@ export function GoalsPage() {
         })}
       </div>
 
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={t('family.newGoal')}>
+      <Modal open={createOpen} onClose={() => { setCreateOpen(false); resetGoalForm() }} title={editing ? t('app.edit') : t('family.newGoal')}>
         <form onSubmit={handleCreate} className="space-y-3.5">
           <Input value={title} onChange={(e) => setTitle(e.target.value)} required placeholder={t('family.newGoal')} />
           <div className="grid grid-cols-2 gap-3">

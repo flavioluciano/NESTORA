@@ -4,8 +4,9 @@ import { toast } from 'sonner'
 import { Link } from 'react-router-dom'
 import { Banknote, Building2, CreditCard, Landmark, Plus, TrendingUp, Wallet } from 'lucide-react'
 import { Badge, Button, Card, Input, Modal, ModalActions, ModalCancelButton, Money, PageHeader, ProgressBar, Select } from '@/components/ui/primitives'
+import { ItemActions } from '@/components/ui/ItemActions'
 import { useNestoraStore } from '@/store/useNestoraStore'
-import type { AccountType, Currency } from '@/types'
+import type { AccountType, Currency, FinancialAccount } from '@/types'
 
 const TYPE_ICON: Record<AccountType, React.ComponentType<{ className?: string }>> = {
   checking: Building2,
@@ -17,8 +18,9 @@ const TYPE_ICON: Record<AccountType, React.ComponentType<{ className?: string }>
 
 export function AccountsPage() {
   const { t } = useTranslation()
-  const { accounts, members, settings, addAccount } = useNestoraStore()
+  const { accounts, members, settings, addAccount, updateAccount, deleteAccount } = useNestoraStore()
   const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<FinancialAccount | null>(null)
   const [name, setName] = useState('')
   const [institution, setInstitution] = useState('')
   const [type, setType] = useState<AccountType>('checking')
@@ -26,25 +28,55 @@ export function AccountsPage() {
   const [balance, setBalance] = useState('')
   const [ownerId, setOwnerId] = useState(members[0]?.id || '')
 
-  const handleCreate = (e: React.FormEvent) => {
+  const resetForm = () => {
+    setEditing(null)
+    setName('')
+    setInstitution('')
+    setType('checking')
+    setCurrency(settings.primaryCurrency)
+    setBalance('')
+    setOwnerId(members[0]?.id || '')
+  }
+
+  const openCreate = () => {
+    resetForm()
+    setOpen(true)
+  }
+
+  const openEdit = (account: FinancialAccount) => {
+    setEditing(account)
+    setName(account.name)
+    setInstitution(account.institution)
+    setType(account.type)
+    setCurrency(account.currency)
+    setBalance(String(account.balance))
+    setOwnerId(account.ownerId)
+    setOpen(true)
+  }
+
+  const handleSave = (e: React.FormEvent) => {
     e.preventDefault()
     if (!name.trim()) return
-    addAccount({
+    const payload = {
       name: name.trim(),
       institution: institution.trim() || 'Institution',
       type,
       currency,
       balance: Number(balance) || 0,
       ownerId,
-      lastFour: String(Math.floor(1000 + Math.random() * 9000)),
+      lastFour: editing?.lastFour || String(Math.floor(1000 + Math.random() * 9000)),
       color: currency === 'EUR' ? '#21483C' : '#C5A476',
       isShared: true,
-    })
-    toast.success(t('finances.addAccount'))
+    }
+    if (editing) {
+      updateAccount(editing.id, payload)
+      toast.success(t('app.savedNamed', { name: payload.name }))
+    } else {
+      addAccount(payload)
+      toast.success(t('finances.addAccount'))
+    }
     setOpen(false)
-    setName('')
-    setInstitution('')
-    setBalance('')
+    resetForm()
   }
 
   return (
@@ -61,7 +93,7 @@ export function AccountsPage() {
                 {t('finances.openBankAssist')}
               </Button>
             </Link>
-            <Button size="sm" onClick={() => setOpen(true)}>
+            <Button size="sm" onClick={openCreate}>
               <Plus className="h-4 w-4" />
               {t('finances.addAccount')}
             </Button>
@@ -93,7 +125,21 @@ export function AccountsPage() {
                       </p>
                     </div>
                   </div>
-                  <Badge variant="outline">{acc.currency}</Badge>
+                  <div className="flex items-center gap-1">
+                    <Badge variant="outline">{acc.currency}</Badge>
+                    <ItemActions
+                      name={acc.name}
+                      onEdit={() => openEdit(acc)}
+                      onDelete={() => {
+                        const ok = deleteAccount(acc.id)
+                        if (!ok) {
+                          toast.error(t('app.cannotDeleteAccountInUse'))
+                          return
+                        }
+                        toast.success(t('app.deletedNamed', { name: acc.name }))
+                      }}
+                    />
+                  </div>
                 </div>
 
                 <div className="mt-5">
@@ -133,8 +179,8 @@ export function AccountsPage() {
         })}
       </div>
 
-      <Modal open={open} onClose={() => setOpen(false)} title={t('finances.addAccount')}>
-        <form onSubmit={handleCreate} className="space-y-3.5">
+      <Modal open={open} onClose={() => { setOpen(false); resetForm() }} title={editing ? t('app.edit') : t('finances.addAccount')}>
+        <form onSubmit={handleSave} className="space-y-3.5">
           <div>
             <label className="mb-1 block text-[12px] font-medium text-[var(--muted-fg)]">Nome da conta</label>
             <Input value={name} onChange={(e) => setName(e.target.value)} required placeholder="Ex: Revolut EUR, Nubank" />
@@ -164,7 +210,7 @@ export function AccountsPage() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-[12px] font-medium text-[var(--muted-fg)]">Saldo inicial</label>
+              <label className="mb-1 block text-[12px] font-medium text-[var(--muted-fg)]">{editing ? 'Saldo' : 'Saldo inicial'}</label>
               <Input type="number" step="0.01" value={balance} onChange={(e) => setBalance(e.target.value)} required />
             </div>
             <div>

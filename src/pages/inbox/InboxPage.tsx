@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { ArrowRight, Check, Inbox, Plus, X } from 'lucide-react'
-import { Badge, Button, Card, Input, PageHeader, Select } from '@/components/ui/primitives'
+import { Badge, Button, Card, Input, Modal, ModalActions, ModalCancelButton, PageHeader, Select } from '@/components/ui/primitives'
+import { ItemActions } from '@/components/ui/ItemActions'
+import type { InboxItem } from '@/types'
 import { useNestoraStore } from '@/store/useNestoraStore'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { APP_TODAY } from '@/lib/cashClosing'
@@ -31,11 +33,14 @@ function routeFor(kind: InboxKind) {
 
 export function InboxPage() {
   const { t } = useTranslation()
-  const { inbox, settings, members, addInboxItem, resolveInboxItem, addTask } = useNestoraStore()
+  const { inbox, settings, members, addInboxItem, updateInboxItem, resolveInboxItem, deleteInboxItem, addTask } = useNestoraStore()
   const confirm = useConfirm()
   const navigate = useNavigate()
   const [title, setTitle] = useState('')
   const [kind, setKind] = useState<InboxKind>('receipt')
+  const [editing, setEditing] = useState<InboxItem | null>(null)
+  const [editTitle, setEditTitle] = useState('')
+  const [editKind, setEditKind] = useState<InboxKind>('receipt')
 
   const kindLabel = (value: string) => {
     if (value === 'receipt') return t('inbox.kindReceipt')
@@ -116,7 +121,7 @@ export function InboxPage() {
                       if (itemKind === 'note' || itemKind === 'reminder') {
                         addTask({
                           title: item.title,
-                          assigneeId: members[0]?.id || 'mem_rafael',
+                          assigneeId: members[0]?.id || '',
                           dueDate: APP_TODAY,
                           priority: 'medium',
                           status: 'todo',
@@ -146,6 +151,18 @@ export function InboxPage() {
                   >
                     <X className="h-3.5 w-3.5" />
                   </Button>
+                  <ItemActions
+                    name={item.title}
+                    onEdit={() => {
+                      setEditing(item)
+                      setEditTitle(item.title)
+                      setEditKind(asKind(item.kind))
+                    }}
+                    onDelete={() => {
+                      deleteInboxItem(item.id)
+                      toast.success(t('app.deletedNamed', { name: item.title }))
+                    }}
+                  />
                 </div>
               </Card>
             )
@@ -161,11 +178,55 @@ export function InboxPage() {
           {archived.map((item) => (
             <div key={item.id} className="flex items-center justify-between rounded-xl border border-[var(--border)] px-4 py-2.5 text-[13px]">
               <span className="line-through text-[var(--muted-fg)]">{item.title}</span>
-              <Badge variant="default">{t(`status.${item.status}`)}</Badge>
+              <div className="flex items-center gap-2">
+                <Badge variant="default">{t(`status.${item.status}`)}</Badge>
+                <ItemActions
+                  name={item.title}
+                  onEdit={() => {
+                    setEditing(item)
+                    setEditTitle(item.title)
+                    setEditKind(asKind(item.kind))
+                  }}
+                  onDelete={() => {
+                    deleteInboxItem(item.id)
+                    toast.success(t('app.deletedNamed', { name: item.title }))
+                  }}
+                />
+              </div>
             </div>
           ))}
         </div>
       )}
+
+      <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title={t('app.edit')}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!editing || !editTitle.trim()) return
+            updateInboxItem(editing.id, {
+              title: editTitle.trim(),
+              kind: editKind,
+              suggestedDestination: destinationFor(editKind, t),
+            })
+            toast.success(t('app.savedNamed', { name: editTitle.trim() }))
+            setEditing(null)
+          }}
+          className="space-y-3"
+        >
+          <Input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} required />
+          <Select value={editKind} onChange={(e) => setEditKind(e.target.value as InboxKind)}>
+            <option value="receipt">{t('inbox.kindReceipt')}</option>
+            <option value="document">{t('inbox.kindDocument')}</option>
+            <option value="contract">{t('inbox.kindContract')}</option>
+            <option value="reminder">{t('inbox.kindReminder')}</option>
+            <option value="note">{t('inbox.kindNote')}</option>
+          </Select>
+          <ModalActions>
+            <ModalCancelButton />
+            <Button type="submit">{t('app.save')}</Button>
+          </ModalActions>
+        </form>
+      </Modal>
     </div>
   )
 }

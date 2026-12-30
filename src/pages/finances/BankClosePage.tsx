@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -51,13 +51,20 @@ export function BankClosePage() {
     applyBankIntelligence,
     recordHouseholdTransfer,
     ignoreStatementLine,
+    deleteStatementLine,
+    ensureBankConnections,
   } = useNestoraStore()
+
+  useEffect(() => {
+    ensureBankConnections()
+  }, [ensureBankConnections, accounts])
   const locale = settings.language
   const confirm = useConfirm()
   const fileRefs = useRef<Record<BankProvider, HTMLInputElement | null>>({ aib: null, boi: null })
   const [periodKind, setPeriodKind] = useState<'weekly' | 'monthly'>('weekly')
-  const [fromAccountId, setFromAccountId] = useState('acc_aib')
-  const [toAccountId, setToAccountId] = useState('acc_boi')
+  const cashAccounts = accounts.filter((account) => account.currency === 'EUR' && account.type !== 'credit_card')
+  const [fromAccountId, setFromAccountId] = useState(cashAccounts[0]?.id || '')
+  const [toAccountId, setToAccountId] = useState(cashAccounts[1]?.id || cashAccounts[0]?.id || '')
   const [transferAmount, setTransferAmount] = useState('')
   const [transferDate, setTransferDate] = useState(APP_TODAY)
 
@@ -87,7 +94,7 @@ export function BankClosePage() {
     if (!file) return
     const text = await file.text()
     const count = importBankStatement(provider, text, file.name)
-    if (count === 0) toast.error(t('finances.statementEmpty'))
+    if (count === 0) toast.error(bankConnections.some((item) => item.provider === provider) ? t('finances.statementEmpty') : t('finances.bankNeedsAccount'))
     else toast.success(`${count} ${t('finances.statementImported')}`)
   }
 
@@ -111,7 +118,7 @@ export function BankClosePage() {
       toast.error(t('app.sameAccount'))
       return
     }
-    recordHouseholdTransfer(fromAccountId, toAccountId, amount, transferDate, members[0]?.id || 'mem_rafael')
+    recordHouseholdTransfer(fromAccountId, toAccountId, amount, transferDate, members[0]?.id || '')
     toast.success(t('finances.transferRecorded'))
     setTransferAmount('')
   }
@@ -145,7 +152,7 @@ export function BankClosePage() {
         {(['aib', 'boi'] as BankProvider[]).map((provider) => {
           const meta = BANK_META[provider]
           const connection = bankConnections.find((item) => item.provider === provider)
-          const account = accounts.find((item) => item.id === meta.accountId)
+          const account = accounts.find((item) => item.id === connection?.accountId)
           return (
             <Card key={provider} className="overflow-hidden">
               <div className="h-1.5 w-full" style={{ backgroundColor: meta.color }} />
@@ -201,7 +208,7 @@ export function BankClosePage() {
                     variant="outline"
                     onClick={() => {
                       const count = loadDemoBankStatement(provider)
-                      toast.success(count ? `${count} ${t('finances.statementImported')}` : t('finances.statementAlreadyLoaded'))
+                      toast.success(count ? `${count} ${t('finances.statementImported')}` : t('finances.bankNeedsAccount'))
                     }}
                   >
                     {t('finances.loadDemoStatement')}
@@ -338,6 +345,22 @@ export function BankClosePage() {
                         {t('finances.ignoreLine')}
                       </Button>
                     ) : null}
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      onClick={async () => {
+                        const ok = await confirm({
+                          message: t('app.confirmDeleteNamed', { name: line.description }),
+                          confirmLabel: t('app.delete'),
+                          tone: 'danger',
+                        })
+                        if (!ok) return
+                        deleteStatementLine(line.id)
+                        toast.success(t('app.deletedNamed', { name: line.description }))
+                      }}
+                    >
+                      {t('app.delete')}
+                    </Button>
                   </div>
                 </div>
               )

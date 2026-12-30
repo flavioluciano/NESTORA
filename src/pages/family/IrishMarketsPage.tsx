@@ -151,7 +151,7 @@ export function IrishMarketsPage() {
       estimatedPrice: best.price,
       currency: 'EUR',
       checked: false,
-      addedBy: members[0]?.id || 'mem_rafael',
+      addedBy: members[0]?.id || '',
     })
     toast.success(
       isPt
@@ -168,7 +168,7 @@ export function IrishMarketsPage() {
       estimatedPrice: price ?? undefined,
       currency: 'EUR',
       checked: false,
-      addedBy: members[0]?.id || 'mem_rafael',
+      addedBy: members[0]?.id || '',
     })
     toast.success(isPt ? `${name} adicionado à lista de compras!` : `${name} added to shopping list!`)
   }

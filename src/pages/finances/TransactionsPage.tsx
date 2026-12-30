@@ -36,7 +36,7 @@ import { formatDate } from '@/lib/format'
 import { convertCurrency } from '@/lib/currency'
 import { APP_TODAY } from '@/lib/cashClosing'
 import { occurrenceDates } from '@/lib/recurrence'
-import type { BudgetCategoryId, Currency, PaymentStatus, RecurrenceFrequency, RecurrenceType, Transaction, TransactionType } from '@/types'
+import type { BudgetCategoryId, Currency, PaymentStatus, RecurrenceFrequency, RecurrenceType, RecurringExpense, Transaction, TransactionType } from '@/types'
 
 const RECURRENCE_OPTIONS: RecurrenceType[] = ['none', 'weekly', 'biweekly', 'monthly', 'quarterly', 'semiannual', 'annual']
 const INSTALLMENT_OPTIONS = ['1', ...Array.from({ length: 47 }, (_, i) => String(i + 2)), 'forever']
@@ -51,6 +51,7 @@ export function TransactionsPage({ billsOnly = false }: { billsOnly?: boolean })
     addTransaction,
     addRecurringExpense,
     recurringExpenses,
+    updateRecurringExpense,
     updateRecurringExpenseStatus,
     deleteRecurringExpense,
     deleteTransaction,
@@ -70,6 +71,9 @@ export function TransactionsPage({ billsOnly = false }: { billsOnly?: boolean })
   const [modalOpen, setModalOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [recurringOpen, setRecurringOpen] = useState(false)
+  const [editingRule, setEditingRule] = useState<RecurringExpense | null>(null)
+  const [ruleDesc, setRuleDesc] = useState('')
+  const [ruleAmount, setRuleAmount] = useState('')
 
   // New transaction form
   const [desc, setDesc] = useState('')
@@ -630,6 +634,17 @@ export function TransactionsPage({ billsOnly = false }: { billsOnly?: boolean })
                           <Button
                             size="xs"
                             variant="ghost"
+                            onClick={() => {
+                              setEditingRule(rule)
+                              setRuleDesc(rule.description)
+                              setRuleAmount(String(rule.amount))
+                            }}
+                          >
+                            {t('app.edit')}
+                          </Button>
+                          <Button
+                            size="xs"
+                            variant="ghost"
                             onClick={async () => {
                               const pausing = rule.status !== 'paused'
                               const ok = await confirm({
@@ -669,6 +684,26 @@ export function TransactionsPage({ billsOnly = false }: { billsOnly?: boolean })
           )}
         </Card>
       )}
+
+      <Modal open={Boolean(editingRule)} onClose={() => setEditingRule(null)} title={t('app.edit')}>
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!editingRule || !ruleDesc.trim() || !Number(ruleAmount)) return
+            updateRecurringExpense(editingRule.id, { description: ruleDesc.trim(), amount: Number(ruleAmount) })
+            toast.success(t('app.savedNamed', { name: ruleDesc.trim() }))
+            setEditingRule(null)
+          }}
+        >
+          <Input value={ruleDesc} onChange={(e) => setRuleDesc(e.target.value)} required />
+          <Input type="number" step="0.01" value={ruleAmount} onChange={(e) => setRuleAmount(e.target.value)} required />
+          <ModalActions>
+            <ModalCancelButton />
+            <Button type="submit">{t('app.save')}</Button>
+          </ModalActions>
+        </form>
+      </Modal>
 
       {/* New Transaction Modal */}
       <Modal

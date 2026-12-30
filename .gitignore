@@ -7,3 +7,5 @@ dist
 *.local
 supabase/.temp
 .DS_Store
+.wrangler
+.dev.vars*

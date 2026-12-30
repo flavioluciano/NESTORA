@@ -2,7 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import type { Session, User } from '@supabase/supabase-js'
 import { toast } from 'sonner'
 import i18n from '@/i18n'
-import { applyHouseholdSnapshot, captureHouseholdSnapshot, isHouseholdSnapshot } from '@/lib/householdSnapshot'
+import { applyEmptyHousehold, applyHouseholdSnapshot, captureHouseholdSnapshot } from '@/lib/householdSnapshot'
+import { householdApi } from '@/lib/householdApi'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { useNestoraStore } from '@/store/useNestoraStore'
 
@@ -23,35 +24,10 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-async function loadWorkspace(user: User) {
-  if (!supabase) return null
-  const { data: familyId, error: workspaceError } = await supabase.rpc('ensure_family_workspace')
-  if (workspaceError || !familyId) {
-    throw workspaceError ?? new Error('Could not open the family workspace')
-  }
-
-  const { data, error } = await supabase
-    .from('family_snapshots')
-    .select('payload')
-    .eq('family_id', familyId)
-    .maybeSingle()
-
-  if (error) throw error
-
-  if (isHouseholdSnapshot(data?.payload)) {
-    applyHouseholdSnapshot(data.payload)
-  } else {
-    const snapshot = captureHouseholdSnapshot()
-    const { error: saveError } = await supabase.from('family_snapshots').upsert({
-      family_id: familyId,
-      payload: snapshot,
-      updated_by: user.id,
-      updated_at: new Date().toISOString(),
-    })
-    if (saveError) throw saveError
-  }
-
-  return familyId as string
+async function loadWorkspace(_user: User) {
+  const workspace = await householdApi.load()
+  applyHouseholdSnapshot(workspace.payload)
+  return workspace.familyId
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -67,19 +43,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const persistSnapshot = useCallback(async () => {
     if (!supabase || !familyIdRef.current || hydratingRef.current) return
     setSyncStatus('saving')
-    const userId = (await supabase.auth.getUser()).data.user?.id
-    const { error } = await supabase.from('family_snapshots').upsert({
-      family_id: familyIdRef.current,
-      payload: captureHouseholdSnapshot(),
-      updated_by: userId ?? null,
-      updated_at: new Date().toISOString(),
-    })
-    if (error) {
+    try {
+      await householdApi.save(captureHouseholdSnapshot())
+      setSyncStatus('saved')
+    } catch (error) {
+      console.error(error)
       setSyncStatus('error')
       toast.error(i18n.t('auth.syncError'))
-      return
     }
-    setSyncStatus('saved')
   }, [])
 
   const hydrate = useCallback(async (nextSession: Session | null) => {
@@ -91,6 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       familyIdRef.current = null
       setFamilyId(null)
       setIsSuperAdmin(false)
+      applyEmptyHousehold()
       setSyncStatus('idle')
       setReady(true)
       return
@@ -110,6 +82,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (superAdmin) {
         familyIdRef.current = null
         setFamilyId(null)
+        applyEmptyHousehold()
         setSyncStatus('idle')
         return
       }
@@ -194,6 +167,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (familyIdRef.current) await persistSnapshot()
         const { error } = await supabase.auth.signOut()
         if (error) throw error
+        applyEmptyHousehold()
       },
     }),
     [familyId, isSuperAdmin, persistSnapshot, ready, session, syncStatus]

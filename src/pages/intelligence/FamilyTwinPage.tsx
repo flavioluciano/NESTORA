@@ -26,6 +26,7 @@ import {
 import { useNestoraStore } from '@/store/useNestoraStore'
 import { useFamilyMetrics } from '@/hooks/useFamilyMetrics'
 import { convertCurrency, formatMoney } from '@/lib/currency'
+import { TWIN_PRESETS } from '@/lib/twinPresets'
 
 export function FamilyTwinPage() {
   const { t } = useTranslation()
@@ -33,9 +34,11 @@ export function FamilyTwinPage() {
   const metrics = useFamilyMetrics()
   const locale = settings.language
   const primary = settings.primaryCurrency
+  const scenarios = twinScenarios.length > 0 ? twinScenarios : TWIN_PRESETS
+  const fallback = scenarios[0] || TWIN_PRESETS[0]
 
-  const [selectedPresetId, setSelectedPresetId] = useState(twinScenarios[0].id)
-  const preset = twinScenarios.find((s) => s.id === selectedPresetId) || twinScenarios[0]
+  const [selectedPresetId, setSelectedPresetId] = useState(fallback.id)
+  const preset = scenarios.find((s) => s.id === selectedPresetId) || fallback
 
   const conv = (v: number) => Math.round(convertCurrency(v, preset.currency, primary))
 
@@ -47,7 +50,7 @@ export function FamilyTwinPage() {
 
   const applyPreset = (id: string) => {
     setSelectedPresetId(id)
-    const p = twinScenarios.find((s) => s.id === id)
+    const p = scenarios.find((s) => s.id === id)
     if (!p) return
     setOneTimeCost(Math.round(convertCurrency(p.oneTimeCost, p.currency, primary)))
     setIncomeDelta(Math.round(convertCurrency(p.monthlyIncomeDelta, p.currency, primary)))
@@ -140,7 +143,7 @@ export function FamilyTwinPage() {
 
       {/* Scenario presets horizontal pills */}
       <div className="flex flex-wrap gap-2">
-        {twinScenarios.map((sc) => {
+        {scenarios.map((sc) => {
           const active = sc.id === selectedPresetId
           return (
             <button

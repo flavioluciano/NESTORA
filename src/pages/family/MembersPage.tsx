@@ -2,6 +2,8 @@ import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Plus, Shield } from 'lucide-react'
+import { ItemActions } from '@/components/ui/ItemActions'
+import type { FamilyMember } from '@/types'
 import {
   Badge,
   Button,
@@ -31,40 +33,75 @@ const PERM_LABELS: { key: keyof MemberPermissions; labelPt: string; labelEn: str
 
 export function MembersPage() {
   const { t } = useTranslation()
-  const { members, settings, documents, tasks, addMember, updateMemberPermissions } = useNestoraStore()
+  const { members, settings, documents, tasks, addMember, updateMember, updateMemberPermissions, deleteMember } = useNestoraStore()
   const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<FamilyMember | null>(null)
   const [name, setName] = useState('')
   const [role, setRole] = useState<MemberRole>('adult')
   const [birthday, setBirthday] = useState('1994-05-10')
   const [occupation, setOccupation] = useState('')
+
+  const resetForm = () => {
+    setEditing(null)
+    setName('')
+    setRole('adult')
+    setBirthday('1994-05-10')
+    setOccupation('')
+  }
+
+  const openCreate = () => {
+    resetForm()
+    setOpen(true)
+  }
+
+  const openEdit = (member: FamilyMember) => {
+    setEditing(member)
+    setName(member.name)
+    setRole(member.role)
+    setBirthday(member.birthday)
+    setOccupation(member.occupation || '')
+    setOpen(true)
+  }
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault()
     if (!name.trim()) return
     const parts = name.trim().split(' ')
     const initials = ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'FM'
-    addMember({
-      name: name.trim(),
-      nickname: parts[0],
-      role,
-      relationship: role === 'child' ? 'child' : 'family',
-      birthday,
-      occupation: occupation || undefined,
-      avatarColor: ['#21483C', '#C5A476', '#3B6478', '#6B8A7A'][members.length % 4],
-      initials,
-      permissions: {
-        viewFinances: role !== 'child',
-        editFinances: role === 'owner' || role === 'admin',
-        viewDocuments: role !== 'child',
-        uploadDocuments: role !== 'child' && role !== 'restricted',
-        viewEmergency: role !== 'child',
-        manageMembers: role === 'owner' || role === 'admin',
-      },
-    })
-    toast.success(`${name.trim()} adicionado!`)
+    if (editing) {
+      updateMember(editing.id, {
+        name: name.trim(),
+        nickname: parts[0],
+        role: editing.role === 'owner' ? 'owner' : role,
+        relationship: role === 'child' ? 'child' : editing.relationship,
+        birthday,
+        occupation: occupation || undefined,
+        initials,
+      })
+      toast.success(t('app.savedNamed', { name: name.trim() }))
+    } else {
+      addMember({
+        name: name.trim(),
+        nickname: parts[0],
+        role,
+        relationship: role === 'child' ? 'child' : 'family',
+        birthday,
+        occupation: occupation || undefined,
+        avatarColor: ['#21483C', '#C5A476', '#3B6478', '#6B8A7A'][members.length % 4],
+        initials,
+        permissions: {
+          viewFinances: role !== 'child',
+          editFinances: role === 'owner' || role === 'admin',
+          viewDocuments: role !== 'child',
+          uploadDocuments: role !== 'child' && role !== 'restricted',
+          viewEmergency: role !== 'child',
+          manageMembers: role === 'owner' || role === 'admin',
+        },
+      })
+      toast.success(`${name.trim()} adicionado!`)
+    }
     setOpen(false)
-    setName('')
-    setOccupation('')
+    resetForm()
   }
 
   return (
@@ -74,7 +111,7 @@ export function MembersPage() {
         title={t('nav.members')}
         description="Perfis familiares, responsabilidades e matriz visual de permissões de acesso."
         actions={
-          <Button size="sm" onClick={() => setOpen(true)}>
+          <Button size="sm" onClick={openCreate}>
             <Plus className="h-4 w-4" />
             Adicionar membro
           </Button>
@@ -105,14 +142,28 @@ export function MembersPage() {
                     </div>
                   </div>
                 </div>
-                {m.monthlyIncome && m.incomeCurrency && (
-                  <div className="text-right">
-                    <p className="text-[10.5px] text-[var(--muted-fg)]">Renda mensal</p>
-                    <p className="text-[14px] font-semibold text-[#2C6E58] dark:text-[#7CD0B0]">
-                      <Money amount={m.monthlyIncome} currency={m.incomeCurrency} decimals={0} />
-                    </p>
-                  </div>
-                )}
+                <div className="flex items-start gap-2">
+                  {m.monthlyIncome && m.incomeCurrency && (
+                    <div className="text-right">
+                      <p className="text-[10.5px] text-[var(--muted-fg)]">Renda mensal</p>
+                      <p className="text-[14px] font-semibold text-[#2C6E58] dark:text-[#7CD0B0]">
+                        <Money amount={m.monthlyIncome} currency={m.incomeCurrency} decimals={0} />
+                      </p>
+                    </div>
+                  )}
+                  <ItemActions
+                    name={m.name}
+                    onEdit={() => openEdit(m)}
+                    onDelete={() => {
+                      const ok = deleteMember(m.id)
+                      if (!ok) {
+                        toast.error(t('app.cannotDeleteOwner'))
+                        return
+                      }
+                      toast.success(t('app.deletedNamed', { name: m.name }))
+                    }}
+                  />
+                </div>
               </div>
 
               <div className="border-t border-[var(--border)] pt-3">
@@ -141,7 +192,7 @@ export function MembersPage() {
         })}
       </div>
 
-      <Modal open={open} onClose={() => setOpen(false)} title="Novo membro da família">
+      <Modal open={open} onClose={() => { setOpen(false); resetForm() }} title={editing ? t('app.edit') : 'Novo membro da família'}>
         <form onSubmit={handleAdd} className="space-y-3.5">
           <div>
             <label className="mb-1 block text-[12px] font-medium text-[var(--muted-fg)]">Nome completo</label>
@@ -150,7 +201,8 @@ export function MembersPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-[12px] font-medium text-[var(--muted-fg)]">Perfil</label>
-              <Select value={role} onChange={(e) => setRole(e.target.value as MemberRole)}>
+              <Select value={role} onChange={(e) => setRole(e.target.value as MemberRole)} disabled={editing?.role === 'owner'}>
+                {editing?.role === 'owner' && <option value="owner">{t('roles.owner')}</option>}
                 <option value="admin">{t('roles.admin')}</option>
                 <option value="adult">{t('roles.adult')}</option>
                 <option value="restricted">{t('roles.restricted')}</option>

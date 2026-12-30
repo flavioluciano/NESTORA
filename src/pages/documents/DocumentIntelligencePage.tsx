@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import {
@@ -21,11 +22,13 @@ import {
   CardTitle,
   DemoBanner,
   Input,
+  EmptyState,
   PageHeader,
   ProgressBar,
   Select,
 } from '@/components/ui/primitives'
 import { useNestoraStore } from '@/store/useNestoraStore'
+import { APP_TODAY } from '@/lib/cashClosing'
 
 const PIPELINE_STEPS = [
   'Upload recebido',
@@ -37,7 +40,7 @@ const PIPELINE_STEPS = [
 
 export function DocumentIntelligencePage() {
   const { t } = useTranslation()
-  const { documents, members, assets, addTransaction, addEvent, settings } = useNestoraStore()
+  const { documents, members, assets, accounts, addTransaction, addEvent, settings } = useNestoraStore()
   const docsWithAI = documents.filter((d) => d.extracted)
   const [selectedId, setSelectedId] = useState(docsWithAI[0]?.id || documents[0]?.id)
   const activeDoc = documents.find((d) => d.id === selectedId) || documents[0]
@@ -47,9 +50,9 @@ export function DocumentIntelligencePage() {
   const [confirmed, setConfirmed] = useState(false)
 
   // Editable extracted fields
-  const [company, setCompany] = useState(activeDoc?.extracted?.companyName || 'Harbour Estates Dublin Ltd.')
-  const [value, setValue] = useState(String(activeDoc?.extracted?.contractValue || 2450))
-  const [expiration, setExpiration] = useState(activeDoc?.extracted?.expirationDate || '2027-02-01')
+  const [company, setCompany] = useState(activeDoc?.extracted?.companyName || '')
+  const [value, setValue] = useState(String(activeDoc?.extracted?.contractValue || ''))
+  const [expiration, setExpiration] = useState(activeDoc?.extracted?.expirationDate || activeDoc?.expirationDate || '')
   const [memberId, setMemberId] = useState(activeDoc?.extracted?.relatedMemberId || members[0]?.id || '')
   const [assetId, setAssetId] = useState(activeDoc?.extracted?.relatedAssetId || '')
 
@@ -60,8 +63,8 @@ export function DocumentIntelligencePage() {
       role: 'assistant',
       text:
         settings.language === 'pt-BR'
-          ? 'Analisei este documento (simulação demonstrativa). Pergunte sobre prazos, multa de cancelamento, renovação ou valores.'
-          : 'I reviewed this document (demo simulation). Ask about notice periods, renewal terms, values or linked assets.',
+          ? 'Revise os campos extraídos deste documento da família. Pergunte sobre prazos, renovação ou valores.'
+          : 'Review the extracted fields from this family document. Ask about dates, renewal or amounts.',
     },
   ])
 
@@ -95,17 +98,23 @@ export function DocumentIntelligencePage() {
   }
 
   const handleConfirm = () => {
+    if (!activeDoc) return
+    const accountId = accounts[0]?.id
     const num = Number(value) || 0
     if (num > 0) {
+      if (!accountId) {
+        toast.error(settings.language === 'pt-BR' ? 'Cadastre uma conta antes de criar o lançamento.' : 'Add an account before creating the transaction.')
+        return
+      }
       addTransaction({
-        description: `${activeDoc.title} (${company})`,
+        description: `${activeDoc.title}${company ? ` (${company})` : ''}`,
         amount: num,
-        currency: activeDoc.extracted?.currency || 'EUR',
+        currency: activeDoc.extracted?.currency || settings.primaryCurrency,
         type: 'expense',
         category: activeDoc.category === 'insurance' ? 'insurance' : 'housing',
-        accountId: 'acc_aib',
-        date: expiration || '2027-02-01',
-        memberId: memberId || members[0]?.id,
+        accountId,
+        date: expiration || APP_TODAY,
+        memberId: memberId || members[0]?.id || '',
         recurrence: 'monthly',
         status: 'scheduled',
         isShared: true,
@@ -117,7 +126,7 @@ export function DocumentIntelligencePage() {
         title: `Renovação — ${activeDoc.title}`,
         date: expiration,
         type: 'renewal',
-        memberIds: [memberId || members[0]?.id],
+        memberIds: [memberId || members[0]?.id || ''],
         recurrence: 'annual',
         relatedEntity: { type: 'document', id: activeDoc.id },
       })
@@ -129,19 +138,42 @@ export function DocumentIntelligencePage() {
   const askQuestion = (e: React.FormEvent) => {
     e.preventDefault()
     if (!question.trim()) return
+    if (!activeDoc) return
     const q = question.trim()
     let reply =
       settings.language === 'pt-BR'
-        ? `Com base na extração simulada de "${activeDoc.title}", o documento tem vencimento em ${expiration || 'data não especificada'} junto a ${company}. Recomendo revisar as condições 60 dias antes.`
-        : `Based on the simulated extraction of "${activeDoc.title}", expiration is ${expiration || 'unspecified'} with ${company}. I recommend reviewing renewal terms 60 days prior.`
+        ? `Com base no documento "${activeDoc.title}", o vencimento informado é ${expiration || 'não especificado'}${company ? ` junto a ${company}` : ''}.`
+        : `Based on "${activeDoc.title}", the recorded expiration is ${expiration || 'unspecified'}${company ? ` with ${company}` : ''}.`
     if (q.toLowerCase().includes('valor') || q.toLowerCase().includes('value') || q.toLowerCase().includes('custo')) {
       reply =
         settings.language === 'pt-BR'
-          ? `O valor identificado é ${activeDoc.extracted?.currency || 'EUR'} ${value || '0'} com frequência ${activeDoc.extracted?.paymentFrequency || 'mensal'} (extração demonstrativa).`
-          : `The extracted value is ${activeDoc.extracted?.currency || 'EUR'} ${value || '0'} billed ${activeDoc.extracted?.paymentFrequency || 'monthly'} (demo extraction).`
+          ? `O valor informado é ${activeDoc.extracted?.currency || settings.primaryCurrency} ${value || '0'}.`
+          : `The recorded value is ${activeDoc.extracted?.currency || settings.primaryCurrency} ${value || '0'}.`
     }
     setChat((prev) => [...prev, { role: 'user', text: q }, { role: 'assistant', text: reply }])
     setQuestion('')
+  }
+
+  if (!activeDoc) {
+    return (
+      <div className="space-y-5">
+        <PageHeader
+          eyebrow={t('navGroups.documents')}
+          title={t('documents.intelligenceTitle')}
+          description={t('documents.intelligenceSub')}
+        />
+        <EmptyState
+          icon={FileText}
+          title={t('documents.intelligenceEmptyTitle')}
+          description={t('documents.intelligenceEmpty')}
+          action={
+            <Link to="/documents/vault">
+              <Button size="sm">{t('documents.upload')}</Button>
+            </Link>
+          }
+        />
+      </div>
+    )
   }
 
   return (
@@ -165,7 +197,7 @@ export function DocumentIntelligencePage() {
         }
       />
 
-      <DemoBanner text="Extração e análise de documentos são simuladas para demonstração. Nenhum serviço externo de IA recebe seus arquivos." />
+      <DemoBanner text={t('documents.intelligenceBanner')} />
 
       {/* Progress pipeline */}
       <Card className="p-4">
@@ -208,6 +240,13 @@ export function DocumentIntelligencePage() {
             <Badge variant="champagne">{t('app.simulatedAI')}</Badge>
           </div>
           <div className="flex-1 bg-[#EAE6DC] p-6 dark:bg-[#131815]">
+            {activeDoc.localPreviewUrl ? (
+              activeDoc.fileType === 'image' ? (
+                <img src={activeDoc.localPreviewUrl} alt={activeDoc.title} className="mx-auto max-h-[520px] w-full rounded-xl object-contain" />
+              ) : (
+                <iframe src={activeDoc.localPreviewUrl} title={activeDoc.title} className="h-[520px] w-full rounded-xl border border-[var(--border)] bg-white" />
+              )
+            ) : (
             <div className="mx-auto max-w-[460px] rounded-xl border border-black/10 bg-white p-7 text-[#202723] shadow-lg space-y-4">
               <div className="flex items-start justify-between border-b border-neutral-200 pb-4">
                 <div>
@@ -256,6 +295,7 @@ export function DocumentIntelligencePage() {
                 <span>Confiança simulada: {activeDoc.extracted?.confidence || 92}%</span>
               </div>
             </div>
+            )}
           </div>
         </Card>
 

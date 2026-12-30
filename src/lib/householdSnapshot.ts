@@ -1,4 +1,7 @@
 import { useNestoraStore } from '@/store/useNestoraStore'
+import { createEmptyHouseholdSnapshot } from '@/lib/emptyHousehold'
+import { buildHouseholdInsights } from '@/lib/householdInsights'
+import { TWIN_PRESETS } from '@/lib/twinPresets'
 import type {
   AppSettings,
   AssetItem,
@@ -98,7 +101,7 @@ export function captureHouseholdSnapshot(): HouseholdSnapshot {
     emergencyChecklist: state.emergencyChecklist,
     legacyItems: state.legacyItems,
     activity: state.activity,
-    insights: state.insights,
+    insights: buildHouseholdInsights(state),
     twinScenarios: state.twinScenarios,
     tickets: state.tickets,
     auditLogs: state.auditLogs,
@@ -107,38 +110,50 @@ export function captureHouseholdSnapshot(): HouseholdSnapshot {
 }
 
 export function applyHouseholdSnapshot(snapshot: Partial<HouseholdSnapshot>) {
-  const current = useNestoraStore.getState()
+  const empty = createEmptyHouseholdSnapshot({
+    familyName: snapshot.settings?.familyName,
+    ownerName: snapshot.members?.[0]?.name,
+    email: snapshot.members?.[0]?.email,
+  })
+
   useNestoraStore.setState({
-    settings: snapshot.settings ?? current.settings,
-    members: snapshot.members ?? current.members,
-    accounts: snapshot.accounts ?? current.accounts,
-    transactions: snapshot.transactions ?? current.transactions,
-    budgets: snapshot.budgets ?? current.budgets,
-    cashClosings: snapshot.cashClosings ?? current.cashClosings,
-    recurringExpenses: snapshot.recurringExpenses ?? current.recurringExpenses,
-    bankConnections: snapshot.bankConnections ?? current.bankConnections,
-    statementLines: snapshot.statementLines ?? current.statementLines,
-    subscriptions: snapshot.subscriptions ?? current.subscriptions,
-    debts: snapshot.debts ?? current.debts,
-    goals: snapshot.goals ?? current.goals,
-    documents: snapshot.documents ?? current.documents,
-    assets: snapshot.assets ?? current.assets,
-    insurances: snapshot.insurances ?? current.insurances,
-    inventory: snapshot.inventory ?? current.inventory,
-    maintenance: snapshot.maintenance ?? current.maintenance,
-    events: snapshot.events ?? current.events,
-    tasks: snapshot.tasks ?? current.tasks,
-    shopping: snapshot.shopping ?? current.shopping,
-    inbox: snapshot.inbox ?? current.inbox,
-    trustedContacts: snapshot.trustedContacts ?? current.trustedContacts,
-    emergencyChecklist: snapshot.emergencyChecklist ?? current.emergencyChecklist,
-    legacyItems: snapshot.legacyItems ?? current.legacyItems,
-    activity: snapshot.activity ?? current.activity,
-    insights: snapshot.insights ?? current.insights,
-    twinScenarios: snapshot.twinScenarios ?? current.twinScenarios,
-    tickets: snapshot.tickets ?? current.tickets,
-    auditLogs: snapshot.auditLogs ?? current.auditLogs,
-    featureFlags: snapshot.featureFlags ?? current.featureFlags,
+    settings: { ...empty.settings, ...snapshot.settings },
+    members: snapshot.members ?? empty.members,
+    accounts: snapshot.accounts ?? empty.accounts,
+    transactions: snapshot.transactions ?? empty.transactions,
+    budgets: snapshot.budgets ?? empty.budgets,
+    cashClosings: snapshot.cashClosings ?? empty.cashClosings,
+    recurringExpenses: snapshot.recurringExpenses ?? empty.recurringExpenses,
+    bankConnections: snapshot.bankConnections ?? empty.bankConnections,
+    statementLines: snapshot.statementLines ?? empty.statementLines,
+    subscriptions: snapshot.subscriptions ?? empty.subscriptions,
+    debts: snapshot.debts ?? empty.debts,
+    goals: snapshot.goals ?? empty.goals,
+    documents: snapshot.documents ?? empty.documents,
+    assets: snapshot.assets ?? empty.assets,
+    insurances: snapshot.insurances ?? empty.insurances,
+    inventory: snapshot.inventory ?? empty.inventory,
+    maintenance: snapshot.maintenance ?? empty.maintenance,
+    events: snapshot.events ?? empty.events,
+    tasks: snapshot.tasks ?? empty.tasks,
+    shopping: snapshot.shopping ?? empty.shopping,
+    inbox: snapshot.inbox ?? empty.inbox,
+    trustedContacts: snapshot.trustedContacts ?? empty.trustedContacts,
+    emergencyChecklist: snapshot.emergencyChecklist ?? empty.emergencyChecklist,
+    legacyItems: snapshot.legacyItems ?? empty.legacyItems,
+    activity: snapshot.activity ?? empty.activity,
+    insights: buildHouseholdInsights({
+      accounts: snapshot.accounts ?? empty.accounts,
+      transactions: snapshot.transactions ?? empty.transactions,
+      documents: snapshot.documents ?? empty.documents,
+      subscriptions: snapshot.subscriptions ?? empty.subscriptions,
+      goals: snapshot.goals ?? empty.goals,
+      insights: snapshot.insights ?? empty.insights,
+    }),
+    twinScenarios: snapshot.twinScenarios?.length ? snapshot.twinScenarios : TWIN_PRESETS,
+    tickets: snapshot.tickets ?? empty.tickets,
+    auditLogs: snapshot.auditLogs ?? empty.auditLogs,
+    featureFlags: snapshot.featureFlags ?? empty.featureFlags,
   })
 
   const next = useNestoraStore.getState()
@@ -148,4 +163,9 @@ export function applyHouseholdSnapshot(snapshot: Partial<HouseholdSnapshot>) {
     })
   }
   next.generateRecurringExpenses()
+  next.ensureBankConnections()
+}
+
+export function applyEmptyHousehold(input?: { familyName?: string; ownerName?: string; email?: string }) {
+  applyHouseholdSnapshot(createEmptyHouseholdSnapshot(input))
 }

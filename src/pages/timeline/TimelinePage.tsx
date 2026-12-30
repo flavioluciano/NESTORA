@@ -1,6 +1,7 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Badge, Card, MemberAvatar, PageHeader } from '@/components/ui/primitives'
+import { Badge, Card, EmptyState, MemberAvatar, PageHeader } from '@/components/ui/primitives'
+import { Activity } from 'lucide-react'
 import { useNestoraStore } from '@/store/useNestoraStore'
 import { formatRelativeTime } from '@/lib/format'
 
@@ -15,6 +16,13 @@ export function TimelinePage() {
         title={t('nav.timeline')}
         description="Histórico cronológico unificado das ações recentes da família."
       />
+      {activity.length === 0 ? (
+        <EmptyState
+          icon={Activity}
+          title={t('timeline.emptyTitle')}
+          description={t('timeline.empty')}
+        />
+      ) : (
       <div className="space-y-3">
         {activity.map((act) => {
           const member = members.find((m) => m.id === act.actorId)
@@ -35,6 +43,7 @@ export function TimelinePage() {
           )
         })}
       </div>
+      )}
     </div>
   )
 }

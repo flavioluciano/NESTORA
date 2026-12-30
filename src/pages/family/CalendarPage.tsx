@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { Badge, Button, Card, Input, MemberAvatar, Modal, ModalActions, ModalCancelButton, Money, PageHeader, Select } from '@/components/ui/primitives'
 import { useNestoraStore } from '@/store/useNestoraStore'
+import { ItemActions } from '@/components/ui/ItemActions'
 import { APP_TODAY } from '@/lib/cashClosing'
 import { formatDate, formatPeriodLabel } from '@/lib/format'
 import type { CalendarEvent } from '@/types'
@@ -38,11 +39,12 @@ function buildMonthDays(period: string) {
 
 export function CalendarPage() {
   const { t } = useTranslation()
-  const { settings, events, members, addEvent } = useNestoraStore()
+  const { settings, events, members, addEvent, updateEvent, deleteEvent } = useNestoraStore()
   const [view, setView] = useState<'month' | 'agenda'>('month')
   const [memberFilter, setMemberFilter] = useState('all')
   const [month, setMonth] = useState(APP_TODAY.slice(0, 7))
   const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<CalendarEvent | null>(null)
   const [title, setTitle] = useState('')
   const [date, setDate] = useState(APP_TODAY)
   const [type, setType] = useState<CalendarEvent['type']>('appointment')
@@ -76,19 +78,51 @@ export function CalendarPage() {
     return value
   }
 
+  const resetForm = () => {
+    setEditing(null)
+    setTitle('')
+    setDate(APP_TODAY)
+    setType('appointment')
+    setMemberId(members[0]?.id || '')
+  }
+
+  const openCreate = () => {
+    resetForm()
+    setOpen(true)
+  }
+
+  const openEdit = (event: CalendarEvent) => {
+    setEditing(event)
+    setTitle(event.title)
+    setDate(event.date)
+    setType(event.type)
+    setMemberId(event.memberIds[0] || members[0]?.id || '')
+    setOpen(true)
+  }
+
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim()) return
-    addEvent({
-      title: title.trim(),
-      date,
-      type,
-      memberIds: [memberId],
-      recurrence: 'none',
-    })
-    toast.success(t('family.eventAdded'))
+    if (editing) {
+      updateEvent(editing.id, {
+        title: title.trim(),
+        date,
+        type,
+        memberIds: [memberId],
+      })
+      toast.success(t('app.savedNamed', { name: title.trim() }))
+    } else {
+      addEvent({
+        title: title.trim(),
+        date,
+        type,
+        memberIds: [memberId],
+        recurrence: 'none',
+      })
+      toast.success(t('family.eventAdded'))
+    }
     setOpen(false)
-    setTitle('')
+    resetForm()
   }
 
   return (
@@ -107,7 +141,7 @@ export function CalendarPage() {
               <button onClick={() => setView('month')} className={`rounded-lg px-2.5 py-1 text-[12px] font-medium cursor-pointer ${view === 'month' ? 'bg-[#21483C] text-[#F7F5EF]' : 'text-[var(--muted-fg)]'}`}>{t('family.monthView')}</button>
               <button onClick={() => setView('agenda')} className={`rounded-lg px-2.5 py-1 text-[12px] font-medium cursor-pointer ${view === 'agenda' ? 'bg-[#21483C] text-[#F7F5EF]' : 'text-[var(--muted-fg)]'}`}>{t('family.agendaView')}</button>
             </div>
-            <Button size="sm" onClick={() => setOpen(true)}>
+            <Button size="sm" onClick={openCreate}>
               <Plus className="h-4 w-4" />
               {t('family.newEvent')}
             </Button>
@@ -158,14 +192,16 @@ export function CalendarPage() {
                     </span>
                     <div className="mt-1 space-y-1">
                       {dayEvents.map((ev) => (
-                        <div
+                        <button
                           key={ev.id}
-                          className="truncate rounded px-1.5 py-0.5 text-[10px] font-medium text-[#F7F5EF]"
+                          type="button"
+                          onClick={() => openEdit(ev)}
+                          className="block w-full truncate rounded px-1.5 py-0.5 text-left text-[10px] font-medium text-[#F7F5EF] cursor-pointer"
                           style={{ backgroundColor: TYPE_COLOR[ev.type] }}
                           title={ev.title}
                         >
                           {ev.title}
-                        </div>
+                        </button>
                       ))}
                     </div>
                   </div>
@@ -205,13 +241,21 @@ export function CalendarPage() {
                 ) : (
                   <Badge variant="outline">{typeLabel(ev.type)}</Badge>
                 )}
+                <ItemActions
+                  name={ev.title}
+                  onEdit={() => openEdit(ev)}
+                  onDelete={() => {
+                    deleteEvent(ev.id)
+                    toast.success(t('app.deletedNamed', { name: ev.title }))
+                  }}
+                />
               </div>
             </Card>
           ))}
         </div>
       )}
 
-      <Modal open={open} onClose={() => setOpen(false)} title={t('family.newEvent')}>
+      <Modal open={open} onClose={() => { setOpen(false); resetForm() }} title={editing ? t('app.edit') : t('family.newEvent')}>
         <form onSubmit={handleAdd} className="space-y-3.5">
           <div>
             <label className="mb-1 block text-[12px] font-medium text-[var(--muted-fg)]">{t('family.titleLabel')}</label>

@@ -31,6 +31,10 @@ import {
 import { useNestoraStore } from '@/store/useNestoraStore'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { daysUntil, formatDate, formatFileSize } from '@/lib/format'
+import { householdApi } from '@/lib/householdApi'
+import { generateId } from '@/lib/utils'
+import { APP_TODAY } from '@/lib/cashClosing'
+import { isSupabaseConfigured } from '@/lib/supabase'
 import type { DocumentCategory, FamilyDocument } from '@/types'
 
 const ALL_DOC_CATEGORIES: DocumentCategory[] = [
@@ -65,6 +69,7 @@ export function DocumentVaultPage({
     assets,
     settings,
     addDocument,
+    updateDocument,
     toggleFavoriteDoc,
     deleteDocument,
   } = useNestoraStore()
@@ -77,39 +82,56 @@ export function DocumentVaultPage({
   const [dragging, setDragging] = useState(false)
   const [selectedDoc, setSelectedDoc] = useState<FamilyDocument | null>(null)
   const [uploadProgress, setUploadProgress] = useState<number | null>(null)
+  const [editingDoc, setEditingDoc] = useState(false)
+  const [editTitle, setEditTitle] = useState('')
+  const [editCategory, setEditCategory] = useState<DocumentCategory>('other')
+  const [editExpiration, setEditExpiration] = useState('')
+  const [editMemberId, setEditMemberId] = useState('')
+  const [editAssetId, setEditAssetId] = useState('')
 
-  const handleFiles = (files: FileList | null) => {
+  const handleFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return
-    setUploadProgress(15)
     const file = files[0]
-    const objectUrl = URL.createObjectURL(file)
-    const timer = setInterval(() => {
-      setUploadProgress((p) => {
-        if (p === null) return null
-        if (p >= 100) {
-          clearInterval(timer)
-          addDocument({
-            title: file.name.replace(/\.[^.]+$/, ''),
-            fileName: file.name,
-            fileType: file.type.startsWith('image/') ? 'image' : file.type === 'application/pdf' ? 'pdf' : 'doc',
-            fileSizeKB: Math.max(12, Math.round(file.size / 1024)),
-            category: category === 'all' ? 'other' : category,
-            uploadDate: '2026-12-28',
-            memberId: members[0]?.id,
-            tags: ['Local Demo'],
-            isFavorite: false,
-            sharedWith: [members[0]?.id || 'mem_rafael'],
-            previewColor: '#21483C',
-            localPreviewUrl: objectUrl,
-            versions: [{ version: 1, date: '2026-12-28', uploadedBy: members[0]?.name || 'Família', note: 'Pré-visualização local temporária' }],
-          })
-          toast.success(`${file.name} adicionado (visualização local temporária).`)
-          setTimeout(() => setUploadProgress(null), 300)
-          return 100
-        }
-        return p + 30
+    const owner = members[0]
+    setUploadProgress(20)
+    try {
+      const documentId = generateId('doc')
+      let storagePath: string | undefined
+      let previewUrl = URL.createObjectURL(file)
+      let fileType: FamilyDocument['fileType'] = file.type.startsWith('image/') ? 'image' : file.type === 'application/pdf' ? 'pdf' : 'doc'
+      let fileSizeKB = Math.max(1, Math.round(file.size / 1024))
+      if (isSupabaseConfigured) {
+        const uploaded = await householdApi.uploadDocument(file, documentId)
+        storagePath = uploaded.storagePath
+        previewUrl = uploaded.previewUrl || previewUrl
+        fileType = uploaded.fileType
+        fileSizeKB = uploaded.fileSizeKB
+      }
+      setUploadProgress(100)
+      addDocument({
+        id: documentId,
+        title: file.name.replace(/\.[^.]+$/, ''),
+        fileName: file.name,
+        fileType,
+        fileSizeKB,
+        category: category === 'all' ? 'other' : category,
+        uploadDate: APP_TODAY,
+        memberId: owner?.id,
+        tags: storagePath ? ['Supabase'] : ['Local'],
+        isFavorite: false,
+        sharedWith: owner?.id ? [owner.id] : [],
+        previewColor: '#21483C',
+        storagePath,
+        localPreviewUrl: previewUrl,
+        versions: [{ version: 1, date: APP_TODAY, uploadedBy: owner?.name || 'Família', note: storagePath ? 'Arquivo salvo no Cofre da família' : 'Pré-visualização local' }],
       })
-    }, 180)
+      toast.success(`${file.name} enviado ao Cofre.`)
+    } catch (error) {
+      console.error(error)
+      toast.error(t('documents.uploadError'))
+    } finally {
+      setTimeout(() => setUploadProgress(null), 300)
+    }
   }
 
   const filtered = useMemo(() => {
@@ -178,7 +200,7 @@ export function DocumentVaultPage({
         }
       />
 
-      <DemoBanner text="Os metadados do Cofre acompanham o espaço familiar no Supabase. Arquivos enviados do seu dispositivo ainda são pré-visualizados apenas nesta sessão do navegador." />
+      <DemoBanner text={t('documents.vaultBanner')} />
 
       {/* Drag and drop zone */}
       <div
@@ -331,6 +353,15 @@ export function DocumentVaultPage({
                           tone: 'danger',
                         })
                         if (!ok) return
+                        if (doc.storagePath) {
+                          try {
+                            await householdApi.deleteDocumentFile(doc.storagePath)
+                          } catch (error) {
+                            console.error(error)
+                            toast.error(t('documents.uploadError'))
+                            return
+                          }
+                        }
                         deleteDocument(doc.id)
                         toast.success(t('app.deletedNamed', { name: doc.title }))
                       }}
@@ -397,6 +428,15 @@ export function DocumentVaultPage({
                               tone: 'danger',
                             })
                             if (!ok) return
+                            if (doc.storagePath) {
+                              try {
+                                await householdApi.deleteDocumentFile(doc.storagePath)
+                              } catch (error) {
+                                console.error(error)
+                                toast.error(t('documents.uploadError'))
+                                return
+                              }
+                            }
                             deleteDocument(doc.id)
                             toast.success(t('app.deletedNamed', { name: doc.title }))
                           }}
@@ -419,7 +459,7 @@ export function DocumentVaultPage({
       {/* Document Detail Modal */}
       <Modal
         open={Boolean(selectedDoc)}
-        onClose={() => setSelectedDoc(null)}
+        onClose={() => { setSelectedDoc(null); setEditingDoc(false) }}
         title={selectedDoc?.title || ''}
         subtitle={selectedDoc ? `${selectedDoc.fileName} · ${formatFileSize(selectedDoc.fileSizeKB, settings.language)}` : ''}
         maxWidth="max-w-2xl"
@@ -440,7 +480,7 @@ export function DocumentVaultPage({
               >
                 <FileText className="h-10 w-10 text-[#C5A476]" />
                 <p className="mt-2 text-[14px] font-semibold">{selectedDoc.fileName}</p>
-                <p className="text-[11.5px] text-[#F7F5EF]/70">Pré-visualização sintética de demonstração</p>
+                <p className="text-[11.5px] text-[#F7F5EF]/70">{t('documents.previewUnavailable')}</p>
               </div>
             )}
 
@@ -483,6 +523,52 @@ export function DocumentVaultPage({
               </div>
             </div>
 
+            {editingDoc ? (
+              <form
+                className="space-y-3"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  if (!selectedDoc || !editTitle.trim()) return
+                  updateDocument(selectedDoc.id, {
+                    title: editTitle.trim(),
+                    category: editCategory,
+                    expirationDate: editExpiration || undefined,
+                    memberId: editMemberId || undefined,
+                    assetId: editAssetId || undefined,
+                  })
+                  setSelectedDoc({
+                    ...selectedDoc,
+                    title: editTitle.trim(),
+                    category: editCategory,
+                    expirationDate: editExpiration || undefined,
+                    memberId: editMemberId || undefined,
+                    assetId: editAssetId || undefined,
+                  })
+                  setEditingDoc(false)
+                  toast.success(t('app.savedNamed', { name: editTitle.trim() }))
+                }}
+              >
+                <Input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} required />
+                <Select value={editCategory} onChange={(e) => setEditCategory(e.target.value as DocumentCategory)}>
+                  {ALL_DOC_CATEGORIES.map((item) => (
+                    <option key={item} value={item}>{t(`docCategories.${item}`)}</option>
+                  ))}
+                </Select>
+                <Input type="date" value={editExpiration} onChange={(e) => setEditExpiration(e.target.value)} />
+                <Select value={editMemberId} onChange={(e) => setEditMemberId(e.target.value)}>
+                  <option value="">{t('app.member')}</option>
+                  {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                </Select>
+                <Select value={editAssetId} onChange={(e) => setEditAssetId(e.target.value)}>
+                  <option value="">Nenhum bem</option>
+                  {assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name}</option>)}
+                </Select>
+                <ModalActions>
+                  <Button type="button" variant="outline" onClick={() => setEditingDoc(false)}>{t('app.cancel')}</Button>
+                  <Button type="submit">{t('app.save')}</Button>
+                </ModalActions>
+              </form>
+            ) : (
             <ModalActions className="justify-between">
               <Link to="/documents/intelligence" onClick={() => setSelectedDoc(null)}>
                 <Button variant="champagne" size="sm">
@@ -490,10 +576,27 @@ export function DocumentVaultPage({
                   {t('documents.analyzeWithAI')}
                 </Button>
               </Link>
-              <Button variant="outline" size="sm" onClick={() => setSelectedDoc(null)}>
-                {t('app.close')}
-              </Button>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setEditingDoc(true)
+                    setEditTitle(selectedDoc.title)
+                    setEditCategory(selectedDoc.category)
+                    setEditExpiration(selectedDoc.expirationDate || '')
+                    setEditMemberId(selectedDoc.memberId || '')
+                    setEditAssetId(selectedDoc.assetId || '')
+                  }}
+                >
+                  {t('app.edit')}
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => setSelectedDoc(null)}>
+                  {t('app.close')}
+                </Button>
+              </div>
             </ModalActions>
+            )}
           </div>
         )}
       </Modal>

@@ -11,12 +11,14 @@ import {
   CardHeader,
   CardTitle,
   DemoBanner,
+  EmptyState,
   Input,
   PageHeader,
 } from '@/components/ui/primitives'
 import { useNestoraStore } from '@/store/useNestoraStore'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { useFamilyMetrics } from '@/hooks/useFamilyMetrics'
+import { useHouseholdInsights } from '@/hooks/useHouseholdInsights'
 import { formatMoney } from '@/lib/currency'
 
 const SUGGESTED_PT = [
@@ -45,7 +47,8 @@ export function IntelligencePage({
   savingsOnly?: boolean
 }) {
   const { t } = useTranslation()
-  const { settings, insights, dismissInsight, documents } = useNestoraStore()
+  const { settings, dismissInsight, documents } = useNestoraStore()
+  const insights = useHouseholdInsights()
   const confirm = useConfirm()
   const metrics = useFamilyMetrics()
   const locale = settings.language
@@ -58,8 +61,8 @@ export function IntelligencePage({
       role: 'assistant',
       text:
         locale === 'pt-BR'
-          ? 'Olá! Sou o assistente demonstrativo do Nestora. Minhas respostas são simuladas a partir dos dados fictícios da sua família neste navegador.'
-          : 'Hello! I am the Nestora demo assistant. My answers are simulated locally using your mock family records.',
+          ? 'Olá! Sou o assistente do Nestora. Respondo com os dados atuais do espaço da sua família.'
+          : 'Hello! I am the Nestora assistant. I answer using the current data in your family workspace.',
     },
   ])
 
@@ -71,20 +74,20 @@ export function IntelligencePage({
       const val = metrics.spendingByCategory.groceries || 0
       reply = `No período atual, os gastos registrados em Mercado somam ${fmt(val)} (convertidos para ${primary} usando a taxa demonstrativa).`
     } else if (lower.includes('carro') || lower.includes('car')) {
-      reply = `Com saldo disponível de ${fmt(metrics.availableBalance)} e reserva de emergência de ${metrics.emergencyMonths.toFixed(1)} meses, comprar um carro de € 10.000 reduziria a liquidez imediata, mas manteria a família financeiramente estável. Recomendo simular o cenário no Family Twin.`
+      reply = `Com saldo disponível de ${fmt(metrics.availableBalance)} e reserva de emergência de ${metrics.emergencyMonths.toFixed(1)} meses, uma compra de € 10.000 reduziria a liquidez imediata. Simule o cenário no Family Twin antes de decidir.`
     } else if (lower.includes('documento') || lower.includes('expir') || lower.includes('90')) {
       const names = metrics.expiringDocs.slice(0, 4).map((d) => d.title).join(', ')
       reply = `${metrics.expiringDocs.length} documentos vencem nos próximos 90 dias: ${names || 'nenhum alerta urgente'}.`
     } else if (lower.includes('economiz') || lower.includes('save')) {
       const annual = metrics.monthlySurplus * 12
-      reply = `No ritmo atual (${metrics.savingsRate.toFixed(1)}% de taxa de poupança), vocês podem acumular cerca de ${fmt(Math.max(0, annual))} nos próximos 12 meses. Revisar assinaturas pode acrescentar cerca de € 492/ano.`
+      reply = `No ritmo atual (${metrics.savingsRate.toFixed(1)}% de taxa de poupança), a família pode acumular cerca de ${fmt(Math.max(0, annual))} nos próximos 12 meses.`
     } else if (lower.includes('recorrente') || lower.includes('subscri')) {
       reply = `As assinaturas ativas totalizam ${fmt(metrics.monthlySubscriptions)}/mês (${fmt(metrics.monthlySubscriptions * 12)}/ano).`
     } else if (lower.includes('casa') || lower.includes('home')) {
       const housing = (metrics.spendingByCategory.housing || 0) + (metrics.spendingByCategory.utilities || 0)
       reply = `O custo mensal consolidado de moradia e contas da casa está em ${fmt(housing)}.`
     } else {
-      reply = `Resposta simulada com base nos dados locais (${documents.length} documentos, patrimônio líquido de ${fmt(metrics.netWorth)} e ${metrics.emergencyMonths.toFixed(1)} meses de reserva). Experimente uma das perguntas sugeridas!`
+      reply = `Com base nos dados atuais: ${documents.length} documentos, patrimônio líquido de ${fmt(metrics.netWorth)} e ${metrics.emergencyMonths.toFixed(1)} meses de reserva. Experimente uma das perguntas sugeridas.`
     }
     setMessages((prev) => [...prev, { role: 'user', text: q }, { role: 'assistant', text: reply }])
     setInput('')
@@ -103,7 +106,7 @@ export function IntelligencePage({
       <PageHeader
         eyebrow={t('navGroups.intelligence')}
         title={savingsOnly ? t('nav.savingsOpps') : tab === 'assistant' ? t('nav.aiAssistant') : t('nav.intelligenceCenter')}
-        description="Recomendações proativas e respostas baseadas exclusivamente nos dados demonstrativos locais."
+        description={t('intelligence.subtitle')}
         actions={
           !savingsOnly && (
             <div className="flex rounded-xl border border-[var(--border)] bg-[var(--card)] p-1">
@@ -128,9 +131,16 @@ export function IntelligencePage({
         }
       />
 
-      <DemoBanner text="IA simulada localmente para demonstração. Nenhum serviço externo de inteligência artificial ou open banking está conectado." />
+      <DemoBanner text={t('intelligence.banner')} />
 
       {tab === 'insights' || savingsOnly ? (
+        visibleInsights.length === 0 ? (
+          <EmptyState
+            icon={Sparkles}
+            title={t('intelligence.emptyTitle')}
+            description={t('intelligence.empty')}
+          />
+        ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {visibleInsights.map((ins) => (
             <Card key={ins.id} className="p-5 flex flex-col justify-between">
@@ -177,6 +187,7 @@ export function IntelligencePage({
             </Card>
           ))}
         </div>
+        )
       ) : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <Card className="lg:col-span-8 flex flex-col h-[540px]">

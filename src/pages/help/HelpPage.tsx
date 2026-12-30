@@ -14,12 +14,12 @@ export function HelpPage() {
     {
       icon: Lock,
       title: 'Meus arquivos enviados ficam salvos na nuvem?',
-      body: 'Os dados da família já ficam no espaço autenticado do Supabase. Arquivos selecionados no Cofre ainda são pré-visualizados só nesta sessão do navegador.',
+      body: 'Os dados e os arquivos do Cofre ficam no espaço autenticado da família no Supabase. A Edge Function grava o arquivo e devolve um link temporário para pré-visualizar.',
     },
     {
       icon: Sparkles,
       title: 'Como funcionam a IA e o Family Twin?',
-      body: 'Tanto o Document Intelligence quanto o Assistente IA e o Family Twin usam simulações locais e fórmulas matemáticas transparentes para demonstrar a experiência do produto.',
+      body: 'O Assistente, o Family Twin e o Document Intelligence usam os dados atuais da família. As projeções seguem fórmulas transparentes e a revisão humana continua obrigatória.',
     },
     {
       icon: BookOpen,
@@ -33,7 +33,7 @@ export function HelpPage() {
       <PageHeader
         eyebrow={t('navGroups.account')}
         title={t('nav.help')}
-        description="Guia rápido do protótipo Nestora — The Family Operating System."
+        description="Guia rápido do Nestora — The Family Operating System."
       />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {faqs.map((f) => {

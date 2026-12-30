@@ -6,6 +6,7 @@ import { RequireAuth } from '@/auth/RequireAuth'
 import { RequireFamilyApp } from '@/auth/RequireFamilyApp'
 import { RequireSuperAdmin } from '@/auth/RequireSuperAdmin'
 import { ConfirmProvider } from '@/components/ui/ConfirmDialog'
+import { AppErrorBoundary } from '@/components/AppErrorBoundary'
 import { AppShell } from '@/components/layout/AppShell'
 import { AuthPage } from '@/pages/auth/AuthPage'
 import { DashboardPage } from '@/pages/dashboard/DashboardPage'
@@ -44,6 +45,7 @@ export function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <AppErrorBoundary>
         <ConfirmProvider>
           <Toaster position="bottom-right" richColors closeButton mobileOffset={{ bottom: 88 }} />
           <Routes>
@@ -132,6 +134,7 @@ export function App() {
             </Route>
           </Routes>
         </ConfirmProvider>
+        </AppErrorBoundary>
       </AuthProvider>
     </BrowserRouter>
   )

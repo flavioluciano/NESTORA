@@ -15,26 +15,26 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, PageHeader } from '@/components/ui/primitives'
 import { useNestoraStore } from '@/store/useNestoraStore'
 import { useFamilyMetrics } from '@/hooks/useFamilyMetrics'
-import { CASH_FLOW_HISTORY } from '@/data/mockData'
 import { convertCurrency, formatMoney } from '@/lib/currency'
+import { buildCashFlowHistory } from '@/lib/cashFlowHistory'
 import { formatPeriodLabel } from '@/lib/format'
 
 export function ReportsPage() {
   const { t } = useTranslation()
-  const { settings, budgets } = useNestoraStore()
+  const { settings, budgets, transactions } = useNestoraStore()
   const metrics = useFamilyMetrics()
   const primary = settings.primaryCurrency
   const locale = settings.language
 
   const trendData = useMemo(
     () =>
-      CASH_FLOW_HISTORY.map((m) => ({
+      buildCashFlowHistory(transactions, primary).map((m) => ({
         month: formatPeriodLabel(m.month, locale, settings.timezone).slice(0, 3),
-        income: Math.round(convertCurrency(m.income, 'EUR', primary)),
-        expense: Math.round(convertCurrency(m.expense, 'EUR', primary)),
-        netWorth: Math.round(convertCurrency(m.netWorth, 'EUR', primary)),
+        income: m.income,
+        expense: m.expense,
+        netWorth: m.savings,
       })),
-    [locale, primary, settings.timezone]
+    [transactions, locale, primary, settings.timezone]
   )
 
   const budgetVsActual = useMemo(

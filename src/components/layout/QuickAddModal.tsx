@@ -132,10 +132,11 @@ export function QuickAddModal({ open, onClose }: { open: boolean; onClose: () =>
         category: 'other',
         currency: settings.primaryCurrency,
         checked: false,
-        addedBy: members[0]?.id || 'mem_rafael',
+        addedBy: members[0]?.id || '',
       })
       toast.success(t('nav.shopping') + ' — ' + shopName.trim())
       setShopName('')
+      setShopQty('1 un')
     }
     onClose()
   }
@@ -362,7 +363,7 @@ export function QuickAddModal({ open, onClose }: { open: boolean; onClose: () =>
               <Input value={shopName} onChange={(e) => setShopName(e.target.value)} required placeholder={t('family.shoppingItemPlaceholder')} />
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-medium text-[var(--muted-fg)]">{t('family.qtyPlaceholder')}</label>
+              <label className="mb-1 block text-[12px] font-medium text-[var(--muted-fg)]">{t('family.qtyLabel')}</label>
               <Input value={shopQty} onChange={(e) => setShopQty(e.target.value)} placeholder={t('family.qtyUnit')} />
             </div>
           </div>

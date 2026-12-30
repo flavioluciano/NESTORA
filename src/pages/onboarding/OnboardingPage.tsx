@@ -123,7 +123,7 @@ export function OnboardingPage() {
                       value={familyName}
                       onChange={(e) => setFamilyName(e.target.value)}
                       className="h-12 text-[15px]"
-                      placeholder="Ex: Família Vasconcelos"
+                      placeholder="Ex: Família Silva"
                     />
                   </div>
                 </div>
@@ -346,7 +346,7 @@ export function OnboardingPage() {
                           type: 'checking',
                           currency,
                           balance: Number(accBalance) || 0,
-                          ownerId: members[0]?.id || 'mem_rafael',
+                          ownerId: members[0]?.id || '',
                           lastFour: '1001',
                           color: '#21483C',
                           isShared: true,

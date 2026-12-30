@@ -2,7 +2,9 @@ import React, { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { CalendarRange, CheckCircle2, RefreshCw } from 'lucide-react'
+import { CalendarRange, CheckCircle2, Plus, RefreshCw } from 'lucide-react'
+import { ItemActions } from '@/components/ui/ItemActions'
+import type { BudgetCategoryId } from '@/types'
 import {
   Badge,
   Button,
@@ -17,6 +19,7 @@ import {
   Money,
   PageHeader,
   ProgressBar,
+  Select,
 } from '@/components/ui/primitives'
 import { useNestoraStore } from '@/store/useNestoraStore'
 import { useFamilyMetrics } from '@/hooks/useFamilyMetrics'
@@ -27,13 +30,16 @@ import { monthBounds, monthlyPeriodId } from '@/lib/cashClosing'
 export function BudgetPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { settings, budgets, cashClosings, members, updateBudgetLimit, toggleBudgetRollover, closeCashPeriod } =
+  const { settings, budgets, cashClosings, members, addBudget, updateBudgetLimit, toggleBudgetRollover, deleteBudget, closeCashPeriod } =
     useNestoraStore()
   const metrics = useFamilyMetrics()
   const primary = settings.primaryCurrency
   const [closingOpen, setClosingOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draftLimit, setDraftLimit] = useState('')
+  const [budgetOpen, setBudgetOpen] = useState(false)
+  const [budgetCategory, setBudgetCategory] = useState<BudgetCategoryId>('groceries')
+  const [budgetLimit, setBudgetLimit] = useState('')
 
   const rows = useMemo(() => {
     return budgets.map((b) => {
@@ -63,6 +69,10 @@ export function BudgetPage() {
             <Button variant="outline" onClick={() => navigate('/finances/closings')}>
               <CalendarRange className="h-4 w-4" />
               {t('finances.weeklyClosing')}
+            </Button>
+            <Button variant="outline" onClick={() => setBudgetOpen(true)}>
+              <Plus className="h-4 w-4" />
+              Nova categoria
             </Button>
             <Button onClick={() => setClosingOpen(true)}>
               <CheckCircle2 className="h-4 w-4" />
@@ -118,6 +128,13 @@ export function BudgetPage() {
                     {over && <Badge variant="danger">{t('finances.overBudget')}</Badge>}
                     {warn && <Badge variant="warning">{r.pct}%</Badge>}
                     {!over && !warn && <Badge variant="sage">{r.pct}%</Badge>}
+                    <ItemActions
+                      name={t(`categories.${r.category}`)}
+                      onDelete={() => {
+                        deleteBudget(r.id)
+                        toast.success(t('app.deletedNamed', { name: t(`categories.${r.category}`) }))
+                      }}
+                    />
                     <button
                       onClick={() => toggleBudgetRollover(r.id)}
                       className={`inline-flex items-center gap-1 text-[11px] cursor-pointer ${
@@ -223,7 +240,7 @@ export function BudgetPage() {
                   kind: 'monthly',
                   periodStart: bounds.start,
                   periodEnd: bounds.end,
-                  closedBy: owner?.id || 'mem_rafael',
+                  closedBy: owner?.id || '',
                 })
                 setClosingOpen(false)
                 toast.success(t('finances.closingDone'))
@@ -234,6 +251,42 @@ export function BudgetPage() {
             </Button>
           </ModalActions>
         </div>
+      </Modal>
+
+      <Modal open={budgetOpen} onClose={() => setBudgetOpen(false)} title="Nova categoria">
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!Number(budgetLimit)) return
+            if (budgets.some((b) => b.category === budgetCategory)) {
+              toast.error('Esta categoria já existe no orçamento.')
+              return
+            }
+            addBudget({
+              category: budgetCategory,
+              limit: Number(budgetLimit),
+              currency: primary,
+              rollover: false,
+              alertThreshold: 80,
+              period: settings.activePeriod,
+            })
+            toast.success('Categoria adicionada ao orçamento.')
+            setBudgetOpen(false)
+            setBudgetLimit('')
+          }}
+        >
+          <Select value={budgetCategory} onChange={(e) => setBudgetCategory(e.target.value as BudgetCategoryId)}>
+            {(['housing', 'groceries', 'utilities', 'transportation', 'education', 'healthcare', 'entertainment', 'children', 'shopping', 'travel', 'savings', 'insurance', 'subscriptions', 'other'] as BudgetCategoryId[]).map((id) => (
+              <option key={id} value={id}>{t(`categories.${id}`)}</option>
+            ))}
+          </Select>
+          <Input type="number" step="0.01" value={budgetLimit} onChange={(e) => setBudgetLimit(e.target.value)} required placeholder={t('app.amount')} />
+          <ModalActions>
+            <ModalCancelButton />
+            <Button type="submit">{t('app.save')}</Button>
+          </ModalActions>
+        </form>
       </Modal>
     </div>
   )

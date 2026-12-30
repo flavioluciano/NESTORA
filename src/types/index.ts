@@ -308,7 +308,8 @@ export interface FamilyDocument {
   versions: DocumentVersion[]
   extracted?: DocumentExtractedData
   previewColor: string
-  localPreviewUrl?: string // session-only object URL
+  storagePath?: string
+  localPreviewUrl?: string // session-only preview or signed URL
   notes?: string
 }
 

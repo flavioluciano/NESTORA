@@ -1,20 +1,57 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Badge, Button, Card, Money, PageHeader } from '@/components/ui/primitives'
+import { Plus } from 'lucide-react'
+import { Badge, Button, Card, Input, Modal, ModalActions, ModalCancelButton, Money, PageHeader, Select } from '@/components/ui/primitives'
+import { ItemActions } from '@/components/ui/ItemActions'
 import { useNestoraStore } from '@/store/useNestoraStore'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { useFamilyMetrics } from '@/hooks/useFamilyMetrics'
 import { formatDate } from '@/lib/format'
+import type { Currency, SubscriptionItem } from '@/types'
 
 export function SubscriptionsPage() {
   const { t } = useTranslation()
-  const { settings, subscriptions, updateSubscriptionStatus } = useNestoraStore()
+  const { settings, subscriptions, accounts, members, addSubscription, updateSubscription, updateSubscriptionStatus, deleteSubscription } = useNestoraStore()
   const confirm = useConfirm()
   const metrics = useFamilyMetrics()
   const primary = settings.primaryCurrency
+  const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<SubscriptionItem | null>(null)
+  const [name, setName] = useState('')
+  const [provider, setProvider] = useState('')
+  const [amount, setAmount] = useState('')
+  const [currency, setCurrency] = useState<Currency>(primary)
+  const [cycle, setCycle] = useState<'monthly' | 'annual'>('monthly')
+  const [nextBillingDate, setNextBillingDate] = useState('2027-01-01')
 
   const cancelCount = subscriptions.filter((s) => s.status === 'cancel_candidate').length
+
+  const resetForm = () => {
+    setEditing(null)
+    setName('')
+    setProvider('')
+    setAmount('')
+    setCurrency(primary)
+    setCycle('monthly')
+    setNextBillingDate('2027-01-01')
+  }
+
+  const openCreate = () => {
+    resetForm()
+    setOpen(true)
+  }
+
+  const openEdit = (sub: SubscriptionItem) => {
+    setEditing(sub)
+    setName(sub.name)
+    setProvider(sub.provider)
+    setAmount(String(sub.amount))
+    setCurrency(sub.currency)
+    setCycle(sub.cycle)
+    setNextBillingDate(sub.nextBillingDate)
+    setOpen(true)
+  }
 
   return (
     <div className="space-y-6">
@@ -22,6 +59,12 @@ export function SubscriptionsPage() {
         eyebrow={t('navGroups.finances')}
         title={t('finances.subscriptionsTitle')}
         description={t('finances.subscriptionsSub')}
+        actions={
+          <Button size="sm" onClick={openCreate}>
+            <Plus className="h-4 w-4" />
+            Nova assinatura
+          </Button>
+        }
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -83,11 +126,73 @@ export function SubscriptionsPage() {
                 >
                   {sub.status === 'paused' ? t('app.resume') : t('app.pause')}
                 </Button>
+                <ItemActions
+                  name={sub.name}
+                  onEdit={() => openEdit(sub)}
+                  onDelete={() => {
+                    deleteSubscription(sub.id)
+                    toast.success(t('app.deletedNamed', { name: sub.name }))
+                  }}
+                />
               </div>
             </div>
           </Card>
         ))}
       </div>
+
+      <Modal open={open} onClose={() => { setOpen(false); resetForm() }} title={editing ? t('app.edit') : 'Nova assinatura'}>
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!name.trim() || !Number(amount)) return
+            const payload = {
+              name: name.trim(),
+              provider: provider.trim() || name.trim(),
+              category: 'subscriptions' as const,
+              amount: Number(amount),
+              currency,
+              cycle,
+              nextBillingDate,
+              accountId: accounts[0]?.id || '',
+              memberId: members[0]?.id || '',
+              status: editing?.status || 'active',
+              logoInitials: name.trim().slice(0, 2).toUpperCase(),
+              color: '#21483C',
+            }
+            if (editing) {
+              updateSubscription(editing.id, payload)
+              toast.success(t('app.savedNamed', { name: payload.name }))
+            } else {
+              addSubscription(payload)
+              toast.success('Assinatura adicionada!')
+            }
+            setOpen(false)
+            resetForm()
+          }}
+        >
+          <Input value={name} onChange={(e) => setName(e.target.value)} required placeholder="Nome" />
+          <Input value={provider} onChange={(e) => setProvider(e.target.value)} placeholder="Fornecedor" />
+          <div className="grid grid-cols-2 gap-3">
+            <Input type="number" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required placeholder={t('app.amount')} />
+            <Select value={currency} onChange={(e) => setCurrency(e.target.value as Currency)}>
+              <option value="EUR">EUR</option>
+              <option value="BRL">BRL</option>
+            </Select>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Select value={cycle} onChange={(e) => setCycle(e.target.value as 'monthly' | 'annual')}>
+              <option value="monthly">{t('finances.cycleMonthly')}</option>
+              <option value="annual">{t('finances.cycleAnnual')}</option>
+            </Select>
+            <Input type="date" value={nextBillingDate} onChange={(e) => setNextBillingDate(e.target.value)} />
+          </div>
+          <ModalActions>
+            <ModalCancelButton />
+            <Button type="submit">{t('app.save')}</Button>
+          </ModalActions>
+        </form>
+      </Modal>
     </div>
   )
 }

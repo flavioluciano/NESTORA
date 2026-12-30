@@ -2,37 +2,9 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import i18n from '@/i18n'
 import { generateId } from '@/lib/utils'
-import {
-  DEFAULT_DASHBOARD_WIDGETS,
-  DEFAULT_SETTINGS,
-  INITIAL_ACCOUNTS,
-  INITIAL_ACTIVITY,
-  INITIAL_ASSETS,
-  INITIAL_AUDIT_LOGS,
-  INITIAL_BANK_CONNECTIONS,
-  INITIAL_BUDGETS,
-  INITIAL_CASH_CLOSINGS,
-  INITIAL_DEBTS,
-  INITIAL_DOCUMENTS,
-  INITIAL_EMERGENCY_CHECKLIST,
-  INITIAL_EVENTS,
-  INITIAL_GOALS,
-  INITIAL_INBOX,
-  INITIAL_INSIGHTS,
-  INITIAL_INSURANCES,
-  INITIAL_INVENTORY,
-  INITIAL_LEGACY_ITEMS,
-  INITIAL_MAINTENANCE,
-  INITIAL_MEMBERS,
-  INITIAL_RECURRING_EXPENSES,
-  INITIAL_SHOPPING,
-  INITIAL_SUBSCRIPTIONS,
-  INITIAL_TASKS,
-  INITIAL_TICKETS,
-  INITIAL_TRANSACTIONS,
-  INITIAL_TRUSTED_CONTACTS,
-  TWIN_PRESETS,
-} from '@/data/mockData'
+import { DEFAULT_DASHBOARD_WIDGETS } from '@/data/mockData'
+import { createEmptyHouseholdSnapshot, EMPTY_FEATURE_FLAGS } from '@/lib/emptyHousehold'
+import { buildHouseholdInsights } from '@/lib/householdInsights'
 import { APP_TODAY } from '@/lib/cashClosing'
 import { convertCurrency } from '@/lib/currency'
 import { applyTransactionToAccounts, shouldApplyBalance, transactionWasApplied } from '@/lib/ledger'
@@ -128,13 +100,18 @@ interface NestoraState {
   toggleReconciled: (id: string) => void
   importDemoCsv: () => void
   addRecurringExpense: (rule: Omit<RecurringExpense, 'id' | 'status'> & { status?: RecurringExpense['status'] }) => void
+  updateRecurringExpense: (id: string, patch: Partial<RecurringExpense>) => void
   updateRecurringExpenseStatus: (id: string, status: RecurringExpense['status']) => void
   deleteRecurringExpense: (id: string) => void
   generateRecurringExpenses: () => void
 
   addAccount: (acc: Omit<FinancialAccount, 'id'>) => void
+  updateAccount: (id: string, patch: Partial<FinancialAccount>) => void
+  deleteAccount: (id: string) => boolean
+  addBudget: (budget: Omit<Budget, 'id'>) => void
   updateBudgetLimit: (id: string, limit: number) => void
   toggleBudgetRollover: (id: string) => void
+  deleteBudget: (id: string) => void
   closeCashPeriod: (closing: Omit<CashClosing, 'closedAt'>) => void
   reopenCashPeriod: (id: string) => void
   importBankStatement: (provider: BankProvider, csv: string, sourceLabel: string) => number
@@ -143,37 +120,71 @@ interface NestoraState {
   applyBankIntelligence: (start: string, end: string) => { matched: number; imported: number; transfers: number }
   recordHouseholdTransfer: (fromAccountId: string, toAccountId: string, amount: number, date: string, memberId: string) => void
   ignoreStatementLine: (id: string) => void
+  deleteStatementLine: (id: string) => void
   addSubscription: (sub: Omit<SubscriptionItem, 'id'>) => void
+  updateSubscription: (id: string, patch: Partial<SubscriptionItem>) => void
   updateSubscriptionStatus: (id: string, status: SubscriptionItem['status']) => void
+  deleteSubscription: (id: string) => void
+  addDebt: (debt: Omit<DebtItem, 'id'>) => void
+  updateDebt: (id: string, patch: Partial<DebtItem>) => void
+  deleteDebt: (id: string) => void
 
   addGoal: (goal: Omit<FinancialGoal, 'id'>) => void
+  updateGoal: (id: string, patch: Partial<FinancialGoal>) => void
+  deleteGoal: (id: string) => void
   contributeGoal: (id: string, amount: number, memberId: string, accountId: string) => boolean
 
-  addDocument: (doc: Omit<FamilyDocument, 'id'>) => FamilyDocument
+  addDocument: (doc: Omit<FamilyDocument, 'id'> & { id?: string }) => FamilyDocument
+  ensureBankConnections: () => void
   updateDocument: (id: string, patch: Partial<FamilyDocument>) => void
   toggleFavoriteDoc: (id: string) => void
   deleteDocument: (id: string) => void
 
   addMember: (member: Omit<FamilyMember, 'id'>) => void
+  updateMember: (id: string, patch: Partial<FamilyMember>) => void
   updateMemberPermissions: (id: string, patch: Partial<FamilyMember['permissions']>) => void
+  deleteMember: (id: string) => boolean
 
   addEvent: (ev: Omit<CalendarEvent, 'id'>) => void
+  updateEvent: (id: string, patch: Partial<CalendarEvent>) => void
+  deleteEvent: (id: string) => void
   addTask: (task: Omit<FamilyTask, 'id'>) => void
+  updateTask: (id: string, patch: Partial<FamilyTask>) => void
   updateTaskStatus: (id: string, status: FamilyTask['status']) => void
+  deleteTask: (id: string) => void
   addShoppingItem: (item: Omit<ShoppingItem, 'id'>) => void
+  updateShoppingItem: (id: string, patch: Partial<ShoppingItem>) => void
   toggleShoppingItem: (id: string) => void
   removeShoppingItem: (id: string) => void
 
   addInventoryItem: (item: Omit<InventoryItem, 'id'>) => void
+  updateInventoryItem: (id: string, patch: Partial<InventoryItem>) => void
+  deleteInventoryItem: (id: string) => void
   addAsset: (asset: Omit<AssetItem, 'id'>) => void
+  updateAsset: (id: string, patch: Partial<AssetItem>) => void
+  deleteAsset: (id: string) => void
+  addInsurance: (policy: Omit<InsurancePolicy, 'id'>) => void
+  updateInsurance: (id: string, patch: Partial<InsurancePolicy>) => void
+  deleteInsurance: (id: string) => void
   addMaintenance: (rec: Omit<MaintenanceRecord, 'id'>) => void
+  updateMaintenance: (id: string, patch: Partial<MaintenanceRecord>) => void
+  deleteMaintenance: (id: string) => void
 
   addInboxItem: (item: Omit<InboxItem, 'id'>) => void
+  updateInboxItem: (id: string, patch: Partial<InboxItem>) => void
   resolveInboxItem: (id: string, status: 'processed' | 'dismissed') => void
+  deleteInboxItem: (id: string) => void
 
+  addEmergencyItem: (item: Omit<EmergencyChecklistItem, 'id'>) => void
+  updateEmergencyItem: (id: string, patch: Partial<EmergencyChecklistItem>) => void
   toggleEmergencyCheck: (id: string) => void
+  deleteEmergencyItem: (id: string) => void
   addTrustedContact: (contact: Omit<TrustedContact, 'id'>) => void
+  updateTrustedContact: (id: string, patch: Partial<TrustedContact>) => void
+  deleteTrustedContact: (id: string) => void
   addLegacyItem: (item: Omit<DigitalLegacyItem, 'id'>) => void
+  updateLegacyItem: (id: string, patch: Partial<DigitalLegacyItem>) => void
+  deleteLegacyItem: (id: string) => void
 
   dismissInsight: (id: string) => void
   toggleFeatureFlag: (key: string) => void
@@ -182,47 +193,41 @@ interface NestoraState {
   resetDemoData: () => void
 }
 
-const initialFlags = [
-  { key: 'document_intelligence_v2', label: 'Document Intelligence v2 (split view)', enabled: true },
-  { key: 'family_twin_monte_carlo', label: 'Family Twin advanced resilience curve', enabled: true },
-  { key: 'life_graph_export', label: 'Life Graph PNG/SVG export (beta)', enabled: false },
-  { key: 'open_banking_sandbox', label: 'Open Banking sandbox preview', enabled: false },
-  { key: 'digital_legacy_vault', label: 'Digital Legacy release prototype', enabled: true },
-]
+const emptyHousehold = createEmptyHouseholdSnapshot()
 
 export const useNestoraStore = create<NestoraState>()(
   persist(
     (set, get) => ({
-      settings: DEFAULT_SETTINGS,
-      members: INITIAL_MEMBERS,
-      accounts: INITIAL_ACCOUNTS,
-      transactions: INITIAL_TRANSACTIONS,
-      budgets: INITIAL_BUDGETS,
-      cashClosings: INITIAL_CASH_CLOSINGS,
-      recurringExpenses: INITIAL_RECURRING_EXPENSES,
-      bankConnections: INITIAL_BANK_CONNECTIONS,
-      statementLines: [],
-      subscriptions: INITIAL_SUBSCRIPTIONS,
-      debts: INITIAL_DEBTS,
-      goals: INITIAL_GOALS,
-      documents: INITIAL_DOCUMENTS,
-      assets: INITIAL_ASSETS,
-      insurances: INITIAL_INSURANCES,
-      inventory: INITIAL_INVENTORY,
-      maintenance: INITIAL_MAINTENANCE,
-      events: INITIAL_EVENTS,
-      tasks: INITIAL_TASKS,
-      shopping: INITIAL_SHOPPING,
-      inbox: INITIAL_INBOX,
-      trustedContacts: INITIAL_TRUSTED_CONTACTS,
-      emergencyChecklist: INITIAL_EMERGENCY_CHECKLIST,
-      legacyItems: INITIAL_LEGACY_ITEMS,
-      activity: INITIAL_ACTIVITY,
-      insights: INITIAL_INSIGHTS,
-      twinScenarios: TWIN_PRESETS,
-      tickets: INITIAL_TICKETS,
-      auditLogs: INITIAL_AUDIT_LOGS,
-      featureFlags: initialFlags,
+      settings: emptyHousehold.settings,
+      members: emptyHousehold.members,
+      accounts: emptyHousehold.accounts,
+      transactions: emptyHousehold.transactions,
+      budgets: emptyHousehold.budgets,
+      cashClosings: emptyHousehold.cashClosings,
+      recurringExpenses: emptyHousehold.recurringExpenses,
+      bankConnections: emptyHousehold.bankConnections,
+      statementLines: emptyHousehold.statementLines,
+      subscriptions: emptyHousehold.subscriptions,
+      debts: emptyHousehold.debts,
+      goals: emptyHousehold.goals,
+      documents: emptyHousehold.documents,
+      assets: emptyHousehold.assets,
+      insurances: emptyHousehold.insurances,
+      inventory: emptyHousehold.inventory,
+      maintenance: emptyHousehold.maintenance,
+      events: emptyHousehold.events,
+      tasks: emptyHousehold.tasks,
+      shopping: emptyHousehold.shopping,
+      inbox: emptyHousehold.inbox,
+      trustedContacts: emptyHousehold.trustedContacts,
+      emergencyChecklist: emptyHousehold.emergencyChecklist,
+      legacyItems: emptyHousehold.legacyItems,
+      activity: emptyHousehold.activity,
+      insights: emptyHousehold.insights,
+      twinScenarios: emptyHousehold.twinScenarios,
+      tickets: emptyHousehold.tickets,
+      auditLogs: emptyHousehold.auditLogs,
+      featureFlags: EMPTY_FEATURE_FLAGS,
 
       updateSettings: (patch) => {
         if (patch.language) {
@@ -323,10 +328,13 @@ export const useNestoraStore = create<NestoraState>()(
         })),
 
       importDemoCsv: () => {
+        const account = get().accounts.find((item) => item.type !== 'credit_card') || get().accounts[0]
+        const memberId = get().members.find((member) => member.role === 'owner')?.id || get().members[0]?.id
+        if (!account || !memberId) return
         const sample: Omit<Transaction, 'id'>[] = [
-          { description: 'Lidl Express — Dublin', amount: 84.2, currency: 'EUR', type: 'expense', category: 'groceries', accountId: 'acc_credit_eur', date: '2026-12-27', memberId: 'mem_clara', recurrence: 'none', status: 'paid', isShared: true, reconciled: false, notes: 'Importado via CSV demo' },
-          { description: 'Dart / Luas Leap Card Top-up', amount: 40, currency: 'EUR', type: 'expense', category: 'transportation', accountId: 'acc_aib', date: '2026-12-25', memberId: 'mem_rafael', recurrence: 'none', status: 'paid', isShared: true, reconciled: false, notes: 'Importado via CSV demo' },
-          { description: 'Reembolso Despesa Médica VHI', amount: 95, currency: 'EUR', type: 'income', category: 'healthcare', accountId: 'acc_aib', date: '2026-12-23', memberId: 'mem_clara', recurrence: 'none', status: 'paid', isShared: true, reconciled: true, notes: 'Importado via CSV demo' },
+          { description: 'Supermercado da semana', amount: 84.2, currency: account.currency, type: 'expense', category: 'groceries', accountId: account.id, date: APP_TODAY, memberId, recurrence: 'none', status: 'paid', isShared: true, reconciled: false, notes: 'Importado via CSV de exemplo' },
+          { description: 'Transporte público', amount: 40, currency: account.currency, type: 'expense', category: 'transportation', accountId: account.id, date: APP_TODAY, memberId, recurrence: 'none', status: 'paid', isShared: true, reconciled: false, notes: 'Importado via CSV de exemplo' },
+          { description: 'Reembolso de saúde', amount: 95, currency: account.currency, type: 'income', category: 'healthcare', accountId: account.id, date: APP_TODAY, memberId, recurrence: 'none', status: 'paid', isShared: true, reconciled: true, notes: 'Importado via CSV de exemplo' },
         ]
         sample.forEach((s) => get().addTransaction(s))
       },
@@ -341,6 +349,31 @@ export const useNestoraStore = create<NestoraState>()(
         set((s) => ({ recurringExpenses: [created, ...s.recurringExpenses] }))
         get().generateRecurringExpenses()
         get().addActivity(rule.memberId, 'added_expense', rule.description, 'finances')
+      },
+
+      updateRecurringExpense: (id, patch) => {
+        set((s) => ({
+          recurringExpenses: s.recurringExpenses.map((rule) => (rule.id === id ? { ...rule, ...patch, id } : rule)),
+          transactions: s.transactions.map((tx) => {
+            if (tx.recurringExpenseId !== id || tx.status === 'paid') return tx
+            const next = s.recurringExpenses.find((rule) => rule.id === id)
+            const merged = next ? { ...next, ...patch, id } : undefined
+            if (!merged) return tx
+            return {
+              ...tx,
+              description: merged.description,
+              amount: merged.amount,
+              currency: merged.currency,
+              category: merged.category,
+              accountId: merged.accountId,
+              memberId: merged.memberId,
+              recurrence: merged.frequency,
+              isShared: merged.isShared,
+              notes: merged.notes,
+            }
+          }),
+        }))
+        get().generateRecurringExpenses()
       },
 
       updateRecurringExpenseStatus: (id, status) => {
@@ -439,13 +472,72 @@ export const useNestoraStore = create<NestoraState>()(
           return changed ? { transactions } : s
         }),
 
-      addAccount: (acc) =>
-        set((s) => ({ accounts: [...s.accounts, { ...acc, id: generateId('acc') }] })),
+      addAccount: (acc) => {
+        set((s) => ({ accounts: [...s.accounts, { ...acc, id: generateId('acc') }] }))
+        get().ensureBankConnections()
+      },
+
+      updateAccount: (id, patch) => {
+        set((s) => ({
+          accounts: s.accounts.map((account) => (account.id === id ? { ...account, ...patch, id } : account)),
+        }))
+        get().ensureBankConnections()
+      },
+
+      deleteAccount: (id) => {
+        const state = get()
+        const inUse =
+          state.transactions.some((tx) => tx.accountId === id || tx.toAccountId === id) ||
+          state.recurringExpenses.some((rule) => rule.accountId === id) ||
+          state.subscriptions.some((sub) => sub.accountId === id)
+        if (inUse) return false
+        set((s) => ({
+          accounts: s.accounts.filter((account) => account.id !== id),
+          bankConnections: s.bankConnections.filter((connection) => connection.accountId !== id),
+          statementLines: s.statementLines.filter((line) => line.accountId !== id),
+        }))
+        get().ensureBankConnections()
+        return true
+      },
+
+      ensureBankConnections: () => {
+        const state = get()
+        const detect = (account: (typeof state.accounts)[number]) => {
+          const text = `${account.institution} ${account.name}`.toLowerCase()
+          if (/\baib\b|allied irish/.test(text)) return 'aib' as const
+          if (/bank of ireland|\bboi\b/.test(text)) return 'boi' as const
+          return null
+        }
+        const next = state.bankConnections.map((connection) => {
+          const account = state.accounts.find((item) => detect(item) === connection.provider)
+          return account ? { ...connection, accountId: account.id } : connection
+        })
+        ;(['aib', 'boi'] as const).forEach((provider) => {
+          const account = state.accounts.find((item) => detect(item) === provider)
+          if (!account || next.some((item) => item.provider === provider)) return
+          next.push({
+            id: generateId('bank'),
+            provider,
+            accountId: account.id,
+            status: 'needs_statement',
+          })
+        })
+        const unchanged =
+          next.length === state.bankConnections.length &&
+          next.every((connection, index) => connection.accountId === state.bankConnections[index]?.accountId && connection.provider === state.bankConnections[index]?.provider)
+        if (!unchanged) set({ bankConnections: next })
+      },
+
+      addBudget: (budget) =>
+        set((s) => ({ budgets: [...s.budgets, { ...budget, id: generateId('bdg') }] })),
 
       updateBudgetLimit: (id, limit) =>
         set((s) => ({
           budgets: s.budgets.map((b) => (b.id === id ? { ...b, limit } : b)),
         })),
+
+      deleteBudget: (id) =>
+        set((s) => ({ budgets: s.budgets.filter((budget) => budget.id !== id) })),
 
       toggleBudgetRollover: (id) =>
         set((s) => ({
@@ -472,6 +564,7 @@ export const useNestoraStore = create<NestoraState>()(
         })),
 
       importBankStatement: (provider, csv, sourceLabel) => {
+        get().ensureBankConnections()
         const connection = get().bankConnections.find((item) => item.provider === provider)
         if (!connection) return 0
         const parsed = parseBankStatement(csv, connection.accountId, connection.id, sourceLabel)
@@ -520,7 +613,7 @@ export const useNestoraStore = create<NestoraState>()(
 
         const created: Transaction[] = []
         const usedPairs = new Set<string>()
-        const memberId = state.members.find((member) => member.role === 'owner')?.id || state.members[0]?.id || 'mem_rafael'
+        const memberId = state.members.find((member) => member.role === 'owner')?.id || state.members[0]?.id || ''
 
         for (const line of lines) {
           if (!inPeriod(line.date)) continue
@@ -637,16 +730,48 @@ export const useNestoraStore = create<NestoraState>()(
           statementLines: s.statementLines.map((line) => (line.id === id ? { ...line, status: 'ignored' } : line)),
         })),
 
+      deleteStatementLine: (id) =>
+        set((s) => ({
+          statementLines: s.statementLines.filter((line) => line.id !== id),
+        })),
+
       addSubscription: (sub) =>
         set((s) => ({ subscriptions: [...s.subscriptions, { ...sub, id: generateId('sub') }] })),
+
+      updateSubscription: (id, patch) =>
+        set((s) => ({
+          subscriptions: s.subscriptions.map((sub) => (sub.id === id ? { ...sub, ...patch, id } : sub)),
+        })),
 
       updateSubscriptionStatus: (id, status) =>
         set((s) => ({
           subscriptions: s.subscriptions.map((sub) => (sub.id === id ? { ...sub, status } : sub)),
         })),
 
+      deleteSubscription: (id) =>
+        set((s) => ({ subscriptions: s.subscriptions.filter((sub) => sub.id !== id) })),
+
+      addDebt: (debt) =>
+        set((s) => ({ debts: [...s.debts, { ...debt, id: generateId('debt') }] })),
+
+      updateDebt: (id, patch) =>
+        set((s) => ({
+          debts: s.debts.map((debt) => (debt.id === id ? { ...debt, ...patch, id } : debt)),
+        })),
+
+      deleteDebt: (id) =>
+        set((s) => ({ debts: s.debts.filter((debt) => debt.id !== id) })),
+
       addGoal: (goal) =>
         set((s) => ({ goals: [...s.goals, { ...goal, id: generateId('goal') }] })),
+
+      updateGoal: (id, patch) =>
+        set((s) => ({
+          goals: s.goals.map((goal) => (goal.id === id ? { ...goal, ...patch, id } : goal)),
+        })),
+
+      deleteGoal: (id) =>
+        set((s) => ({ goals: s.goals.filter((goal) => goal.id !== id) })),
 
       contributeGoal: (id, amount, memberId, accountId) => {
         if (amount <= 0) return false
@@ -679,9 +804,9 @@ export const useNestoraStore = create<NestoraState>()(
       },
 
       addDocument: (doc) => {
-        const created: FamilyDocument = { ...doc, id: generateId('doc') }
+        const created: FamilyDocument = { ...doc, id: doc.id || generateId('doc') }
         set((s) => ({ documents: [created, ...s.documents] }))
-        get().addActivity(doc.memberId || 'mem_rafael', 'uploaded_doc', doc.title, 'documents')
+        get().addActivity(doc.memberId || get().members[0]?.id || 'mem_owner', 'uploaded_doc', doc.title, 'documents')
         return created
       },
 
@@ -703,6 +828,16 @@ export const useNestoraStore = create<NestoraState>()(
       addMember: (member) =>
         set((s) => ({ members: [...s.members, { ...member, id: generateId('mem') }] })),
 
+      updateMember: (id, patch) =>
+        set((s) => ({
+          members: s.members.map((member) => {
+            if (member.id !== id) return member
+            const next = { ...member, ...patch, id }
+            if (member.role === 'owner') next.role = 'owner'
+            return next
+          }),
+        })),
+
       updateMemberPermissions: (id, patch) =>
         set((s) => ({
           members: s.members.map((m) =>
@@ -710,19 +845,47 @@ export const useNestoraStore = create<NestoraState>()(
           ),
         })),
 
+      deleteMember: (id) => {
+        const member = get().members.find((item) => item.id === id)
+        if (!member || member.role === 'owner') return false
+        set((s) => ({ members: s.members.filter((item) => item.id !== id) }))
+        return true
+      },
+
       addEvent: (ev) =>
         set((s) => ({ events: [...s.events, { ...ev, id: generateId('ev') }] })),
 
+      updateEvent: (id, patch) =>
+        set((s) => ({
+          events: s.events.map((event) => (event.id === id ? { ...event, ...patch, id } : event)),
+        })),
+
+      deleteEvent: (id) =>
+        set((s) => ({ events: s.events.filter((event) => event.id !== id) })),
+
       addTask: (task) =>
         set((s) => ({ tasks: [{ ...task, id: generateId('tsk') }, ...s.tasks] })),
+
+      updateTask: (id, patch) =>
+        set((s) => ({
+          tasks: s.tasks.map((task) => (task.id === id ? { ...task, ...patch, id } : task)),
+        })),
 
       updateTaskStatus: (id, status) =>
         set((s) => ({
           tasks: s.tasks.map((t) => (t.id === id ? { ...t, status } : t)),
         })),
 
+      deleteTask: (id) =>
+        set((s) => ({ tasks: s.tasks.filter((task) => task.id !== id) })),
+
       addShoppingItem: (item) =>
         set((s) => ({ shopping: [{ ...item, id: generateId('shp') }, ...s.shopping] })),
+
+      updateShoppingItem: (id, patch) =>
+        set((s) => ({
+          shopping: s.shopping.map((item) => (item.id === id ? { ...item, ...patch, id } : item)),
+        })),
 
       toggleShoppingItem: (id) =>
         set((s) => ({
@@ -735,18 +898,80 @@ export const useNestoraStore = create<NestoraState>()(
       addInventoryItem: (item) =>
         set((s) => ({ inventory: [{ ...item, id: generateId('inv') }, ...s.inventory] })),
 
+      updateInventoryItem: (id, patch) =>
+        set((s) => ({
+          inventory: s.inventory.map((item) => (item.id === id ? { ...item, ...patch, id } : item)),
+        })),
+
+      deleteInventoryItem: (id) =>
+        set((s) => ({ inventory: s.inventory.filter((item) => item.id !== id) })),
+
       addAsset: (asset) =>
         set((s) => ({ assets: [...s.assets, { ...asset, id: generateId('asset') }] })),
+
+      updateAsset: (id, patch) =>
+        set((s) => ({
+          assets: s.assets.map((asset) => {
+            if (asset.id !== id) return asset
+            const next = { ...asset, ...patch, id }
+            if (patch.currentValue !== undefined) {
+              next.valueHistory = [...(asset.valueHistory || []), { period: APP_TODAY.slice(0, 4), value: patch.currentValue }]
+            }
+            return next
+          }),
+        })),
+
+      deleteAsset: (id) =>
+        set((s) => ({
+          assets: s.assets.filter((asset) => asset.id !== id),
+          documents: s.documents.map((doc) => (doc.assetId === id ? { ...doc, assetId: undefined } : doc)),
+          insurances: s.insurances.map((policy) => (policy.assetId === id ? { ...policy, assetId: undefined } : policy)),
+        })),
+
+      addInsurance: (policy) =>
+        set((s) => ({ insurances: [...s.insurances, { ...policy, id: generateId('ins') }] })),
+
+      updateInsurance: (id, patch) =>
+        set((s) => ({
+          insurances: s.insurances.map((policy) => (policy.id === id ? { ...policy, ...patch, id } : policy)),
+        })),
+
+      deleteInsurance: (id) =>
+        set((s) => ({ insurances: s.insurances.filter((policy) => policy.id !== id) })),
 
       addMaintenance: (rec) =>
         set((s) => ({ maintenance: [{ ...rec, id: generateId('mnt') }, ...s.maintenance] })),
 
+      updateMaintenance: (id, patch) =>
+        set((s) => ({
+          maintenance: s.maintenance.map((item) => (item.id === id ? { ...item, ...patch, id } : item)),
+        })),
+
+      deleteMaintenance: (id) =>
+        set((s) => ({ maintenance: s.maintenance.filter((item) => item.id !== id) })),
+
       addInboxItem: (item) =>
         set((s) => ({ inbox: [{ ...item, id: generateId('inb') }, ...s.inbox] })),
+
+      updateInboxItem: (id, patch) =>
+        set((s) => ({
+          inbox: s.inbox.map((item) => (item.id === id ? { ...item, ...patch, id } : item)),
+        })),
 
       resolveInboxItem: (id, status) =>
         set((s) => ({
           inbox: s.inbox.map((i) => (i.id === id ? { ...i, status } : i)),
+        })),
+
+      deleteInboxItem: (id) =>
+        set((s) => ({ inbox: s.inbox.filter((item) => item.id !== id) })),
+
+      addEmergencyItem: (item) =>
+        set((s) => ({ emergencyChecklist: [...s.emergencyChecklist, { ...item, id: generateId('emg') }] })),
+
+      updateEmergencyItem: (id, patch) =>
+        set((s) => ({
+          emergencyChecklist: s.emergencyChecklist.map((item) => (item.id === id ? { ...item, ...patch, id } : item)),
         })),
 
       toggleEmergencyCheck: (id) =>
@@ -756,15 +981,39 @@ export const useNestoraStore = create<NestoraState>()(
           ),
         })),
 
+      deleteEmergencyItem: (id) =>
+        set((s) => ({ emergencyChecklist: s.emergencyChecklist.filter((item) => item.id !== id) })),
+
       addTrustedContact: (contact) =>
         set((s) => ({ trustedContacts: [...s.trustedContacts, { ...contact, id: generateId('tc') }] })),
+
+      updateTrustedContact: (id, patch) =>
+        set((s) => ({
+          trustedContacts: s.trustedContacts.map((contact) => (contact.id === id ? { ...contact, ...patch, id } : contact)),
+        })),
+
+      deleteTrustedContact: (id) =>
+        set((s) => ({
+          trustedContacts: s.trustedContacts.filter((contact) => contact.id !== id),
+          legacyItems: s.legacyItems.map((item) =>
+            item.designatedContactId === id ? { ...item, designatedContactId: '' } : item
+          ),
+        })),
 
       addLegacyItem: (item) =>
         set((s) => ({ legacyItems: [...s.legacyItems, { ...item, id: generateId('leg') }] })),
 
+      updateLegacyItem: (id, patch) =>
+        set((s) => ({
+          legacyItems: s.legacyItems.map((item) => (item.id === id ? { ...item, ...patch, id } : item)),
+        })),
+
+      deleteLegacyItem: (id) =>
+        set((s) => ({ legacyItems: s.legacyItems.filter((item) => item.id !== id) })),
+
       dismissInsight: (id) =>
         set((s) => ({
-          insights: s.insights.map((ins) => (ins.id === id ? { ...ins, dismissed: true } : ins)),
+          insights: buildHouseholdInsights(s).map((ins) => (ins.id === id ? { ...ins, dismissed: true } : ins)),
         })),
 
       toggleFeatureFlag: (key) =>
@@ -799,44 +1048,33 @@ export const useNestoraStore = create<NestoraState>()(
         })),
 
       resetDemoData: () => {
-        i18n.changeLanguage(DEFAULT_SETTINGS.language)
+        const current = get()
+        const owner = current.members.find((member) => member.role === 'owner') ?? current.members[0]
+        const empty = createEmptyHouseholdSnapshot({
+          familyName: current.settings.familyName,
+          ownerName: owner?.name,
+          email: owner?.email,
+        })
+        i18n.changeLanguage(current.settings.language)
         set({
-          settings: DEFAULT_SETTINGS,
-          members: INITIAL_MEMBERS,
-          accounts: INITIAL_ACCOUNTS,
-          transactions: INITIAL_TRANSACTIONS,
-          budgets: INITIAL_BUDGETS,
-          cashClosings: INITIAL_CASH_CLOSINGS,
-          recurringExpenses: INITIAL_RECURRING_EXPENSES,
-          bankConnections: INITIAL_BANK_CONNECTIONS,
-          statementLines: [],
-          subscriptions: INITIAL_SUBSCRIPTIONS,
-          debts: INITIAL_DEBTS,
-          goals: INITIAL_GOALS,
-          documents: INITIAL_DOCUMENTS,
-          assets: INITIAL_ASSETS,
-          insurances: INITIAL_INSURANCES,
-          inventory: INITIAL_INVENTORY,
-          maintenance: INITIAL_MAINTENANCE,
-          events: INITIAL_EVENTS,
-          tasks: INITIAL_TASKS,
-          shopping: INITIAL_SHOPPING,
-          inbox: INITIAL_INBOX,
-          trustedContacts: INITIAL_TRUSTED_CONTACTS,
-          emergencyChecklist: INITIAL_EMERGENCY_CHECKLIST,
-          legacyItems: INITIAL_LEGACY_ITEMS,
-          activity: INITIAL_ACTIVITY,
-          insights: INITIAL_INSIGHTS,
-          twinScenarios: TWIN_PRESETS,
-          tickets: INITIAL_TICKETS,
-          auditLogs: INITIAL_AUDIT_LOGS,
-          featureFlags: initialFlags,
+          ...empty,
+          settings: {
+            ...empty.settings,
+            language: current.settings.language,
+            primaryCurrency: current.settings.primaryCurrency,
+            country: current.settings.country,
+            billingMarket: current.settings.billingMarket,
+            timezone: current.settings.timezone,
+            theme: current.settings.theme,
+            familyName: current.settings.familyName,
+            onboardingCompleted: current.settings.onboardingCompleted,
+          },
         })
         get().generateRecurringExpenses()
       },
     }),
     {
-      name: 'nestora-os-v1',
+      name: 'nestora-os-v2',
       partialize: (state) => ({
         ...state,
         // Never persist temporary browser object URLs
@@ -844,23 +1082,13 @@ export const useNestoraStore = create<NestoraState>()(
       }),
       merge: (persisted, current) => {
         const stored = (persisted || {}) as Partial<typeof current>
-        const storedAccounts = stored.accounts ?? current.accounts
-        const accounts = [
-          ...storedAccounts,
-          ...INITIAL_ACCOUNTS.filter((account) => !storedAccounts.some((item) => item.id === account.id)),
-        ]
-        const storedConnections = stored.bankConnections ?? current.bankConnections
-        const bankConnections = [
-          ...storedConnections,
-          ...INITIAL_BANK_CONNECTIONS.filter((connection) => !storedConnections.some((item) => item.id === connection.id)),
-        ]
         return {
           ...current,
           ...stored,
-          accounts,
+          accounts: stored.accounts ?? current.accounts,
           cashClosings: stored.cashClosings ?? current.cashClosings,
           recurringExpenses: stored.recurringExpenses ?? current.recurringExpenses,
-          bankConnections,
+          bankConnections: stored.bankConnections ?? current.bankConnections,
           statementLines: stored.statementLines ?? current.statementLines,
           transactions: (stored.transactions ?? current.transactions).map((tx) => ({
             ...tx,
