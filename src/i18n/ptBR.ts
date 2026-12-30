@@ -1,7 +1,7 @@
 const ptBR = {
   app: {
     name: 'Nestora',
-    tagline: 'The Family Operating System',
+    tagline: 'The Family Hub',
     demoBadge: 'Protótipo Demonstrativo',
     demoNotice: 'Espaço familiar salvo no Supabase. IA, câmbio e Open Banking continuam simulados.',
     fxRateNotice: 'Taxa de câmbio simulada para consolidação:',

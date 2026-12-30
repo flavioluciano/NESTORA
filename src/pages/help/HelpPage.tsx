@@ -33,7 +33,7 @@ export function HelpPage() {
       <PageHeader
         eyebrow={t('navGroups.account')}
         title={t('nav.help')}
-        description="Guia rápido do Nestora — The Family Operating System."
+        description="Guia rápido do Nestora — The Family Hub."
       />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {faqs.map((f) => {

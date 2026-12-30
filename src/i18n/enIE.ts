@@ -1,7 +1,7 @@
 const enIE = {
   app: {
     name: 'Nestora',
-    tagline: 'The Family Operating System',
+    tagline: 'The Family Hub',
     demoBadge: 'Demo Prototype',
     demoNotice: 'Family workspace saved in Supabase. AI, FX and Open Banking remain simulated.',
     fxRateNotice: 'Simulated exchange rate for consolidation:',

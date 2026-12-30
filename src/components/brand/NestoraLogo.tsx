@@ -69,7 +69,7 @@ export function NestoraLogo({ collapsed = false, tone = 'default', size = 'md', 
           </span>
           {showTagline && (
             <span className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--muted-fg)]">
-              Family OS
+              Family Hub
             </span>
           )}
         </div>
