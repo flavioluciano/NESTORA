@@ -206,6 +206,83 @@ html, body {
   margin-top: auto;
 }
 
+.sales-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+  opacity: 0.18;
+  mix-blend-mode: multiply;
+}
+
+.sales-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(40px);
+  pointer-events: none;
+}
+
+.sales-float {
+  animation: sales-float 6.5s ease-in-out infinite;
+}
+
+.sales-float-delayed {
+  animation: sales-float 7.4s ease-in-out infinite;
+  animation-delay: -2.2s;
+}
+
+.sales-marquee {
+  animation: sales-marquee 32s linear infinite;
+}
+
+.sales-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.sales-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.18) 45%, transparent 70%);
+  transform: translateX(-120%);
+  animation: sales-shine 5.8s ease-in-out infinite;
+}
+
+.sales-card-lift {
+  transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+.sales-card-lift:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-card);
+  border-color: rgba(197, 164, 118, 0.45);
+}
+
+@keyframes sales-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+
+@keyframes sales-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes sales-shine {
+  0%, 55% { transform: translateX(-120%); }
+  80%, 100% { transform: translateX(120%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sales-float,
+  .sales-float-delayed,
+  .sales-marquee,
+  .sales-shine::after {
+    animation: none;
+  }
+  .sales-card-lift:hover {
+    transform: none;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;
