@@ -7,6 +7,7 @@ import { RequireFamilyApp } from '@/auth/RequireFamilyApp'
 import { RequireSuperAdmin } from '@/auth/RequireSuperAdmin'
 import { ConfirmProvider } from '@/components/ui/ConfirmDialog'
 import { AppErrorBoundary } from '@/components/AppErrorBoundary'
+import { InstallPrompt } from '@/components/InstallPrompt'
 import { AppShell } from '@/components/layout/AppShell'
 import { AuthPage } from '@/pages/auth/AuthPage'
 import { DashboardPage } from '@/pages/dashboard/DashboardPage'
@@ -48,6 +49,7 @@ export function App() {
         <AppErrorBoundary>
         <ConfirmProvider>
           <Toaster position="bottom-right" richColors closeButton mobileOffset={{ bottom: 88 }} />
+          <InstallPrompt />
           <Routes>
             <Route path="/login" element={<AuthPage />} />
             <Route

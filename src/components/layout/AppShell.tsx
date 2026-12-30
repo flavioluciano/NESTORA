@@ -230,7 +230,7 @@ export function AppShell() {
   )
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)] flex">
+    <div className="min-h-dvh bg-[var(--bg)] text-[var(--fg)] flex">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[80] focus:rounded-xl focus:bg-[var(--card)] focus:px-3 focus:py-2 focus:text-[13px] focus:font-semibold"
@@ -270,7 +270,7 @@ export function AppShell() {
               animate={{ x: 0 }}
               exit={{ x: -280 }}
               transition={{ type: 'spring', damping: 30, stiffness: 320 }}
-              className="fixed inset-y-0 left-0 w-[272px] bg-[var(--sidebar-bg)] shadow-2xl"
+              className="fixed inset-y-0 left-0 w-[272px] bg-[var(--sidebar-bg)] pt-[env(safe-area-inset-top)] shadow-2xl"
             >
               <button
                 onClick={() => setMobileMenuOpen(false)}
@@ -293,7 +293,7 @@ export function AppShell() {
         )}
       >
         {/* Top bar */}
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 overflow-hidden border-b border-[var(--border)] bg-[var(--bg)]/85 px-3 backdrop-blur-md sm:gap-3 sm:px-6 lg:px-8 no-print">
+        <header className="sticky top-0 z-20 flex h-[calc(4rem+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-2 overflow-hidden border-b border-[var(--border)] bg-[var(--bg)]/85 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-md sm:gap-3 sm:px-6 lg:px-8 no-print">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <button
               onClick={() => setMobileMenuOpen(true)}
@@ -434,7 +434,7 @@ export function AppShell() {
         </header>
 
         {/* Page Outlet with smooth transitions */}
-        <main id="main-content" className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 pb-32 sm:px-6 lg:px-8 lg:pb-10">
+        <main id="main-content" className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 pb-[calc(8rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pb-10">
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}
@@ -450,7 +450,7 @@ export function AppShell() {
       </div>
 
       {/* Mobile bottom navigation */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around border-t border-[var(--border)] bg-[var(--card)]/95 px-1 backdrop-blur-md lg:hidden no-print">
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-center justify-around border-t border-[var(--border)] bg-[var(--card)]/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden no-print">
         {[
           { to: '/', icon: Home, label: t('nav.home') },
           { to: '/finances', icon: Wallet, label: t('navGroups.finances') },

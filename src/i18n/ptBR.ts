@@ -2,6 +2,10 @@ const ptBR = {
   app: {
     name: 'Nestora',
     tagline: 'The Family Hub',
+    installTitle: 'Instalar o Nestora',
+    installHint: 'Adicione o app à tela inicial para abrir como um aplicativo nativo.',
+    installIosHint: 'No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.',
+    installAction: 'Instalar',
     demoBadge: 'Protótipo Demonstrativo',
     demoNotice: 'Espaço familiar salvo no Supabase. IA, câmbio e Open Banking continuam simulados.',
     fxRateNotice: 'Taxa de câmbio simulada para consolidação:',

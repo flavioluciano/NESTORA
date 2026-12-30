@@ -52,7 +52,7 @@ export function OnboardingPage() {
   const prev = () => setStep((s) => Math.max(0, s - 1))
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] flex flex-col">
+    <div className="min-h-dvh bg-[var(--bg)] flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       {/* Top minimal bar */}
       <header className="flex items-center justify-between px-6 py-5 max-w-5xl w-full mx-auto">
         <NestoraLogo size="md" showTagline />

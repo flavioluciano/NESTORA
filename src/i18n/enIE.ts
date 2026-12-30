@@ -2,6 +2,10 @@ const enIE = {
   app: {
     name: 'Nestora',
     tagline: 'The Family Hub',
+    installTitle: 'Install Nestora',
+    installHint: 'Add the app to your home screen to open it like a native app.',
+    installIosHint: 'In Safari, tap Share and then Add to Home Screen.',
+    installAction: 'Install',
     demoBadge: 'Demo Prototype',
     demoNotice: 'Family workspace saved in Supabase. AI, FX and Open Banking remain simulated.',
     fxRateNotice: 'Simulated exchange rate for consolidation:',

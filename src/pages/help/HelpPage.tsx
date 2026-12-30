@@ -1,6 +1,6 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { BookOpen, Globe2, Lock, Sparkles } from 'lucide-react'
+import { BookOpen, Download, Globe2, Lock, Sparkles } from 'lucide-react'
 import { Card, PageHeader } from '@/components/ui/primitives'
 
 export function HelpPage() {
@@ -20,6 +20,11 @@ export function HelpPage() {
       icon: Sparkles,
       title: 'Como funcionam a IA e o Family Twin?',
       body: 'O Assistente, o Family Twin e o Document Intelligence usam os dados atuais da família. As projeções seguem fórmulas transparentes e a revisão humana continua obrigatória.',
+    },
+    {
+      icon: Download,
+      title: 'Como instalar no celular?',
+      body: 'No Android, use Instalar o Nestora quando o aviso aparecer, ou o menu do Chrome e Adicionar à tela inicial. No iPhone, abra no Safari, toque em Compartilhar e depois em Adicionar à Tela de Início. O Nestora abre em tela cheia, como um aplicativo.',
     },
     {
       icon: BookOpen,
