@@ -117,7 +117,7 @@ export function DocumentVaultPage({
         category: category === 'all' ? 'other' : category,
         uploadDate: APP_TODAY,
         memberId: owner?.id,
-        tags: storagePath ? ['Supabase'] : ['Local'],
+        tags: storagePath ? ['Cofre'] : ['Local'],
         isFavorite: false,
         sharedWith: owner?.id ? [owner.id] : [],
         previewColor: '#21483C',
@@ -330,7 +330,7 @@ export function DocumentVaultPage({
                     </button>
                     <div className="mt-2 flex flex-wrap gap-1">
                       {doc.tags.slice(0, 3).map((tag) => (
-                        <Badge key={tag} variant="default">{tag}</Badge>
+                        <Badge key={tag} variant="default">{tag === 'Supabase' ? 'Cofre' : tag}</Badge>
                       ))}
                       {days !== null && days <= 90 && (
                         <Badge variant={days <= 60 ? 'warning' : 'sage'}>

@@ -14,7 +14,7 @@ export function HelpPage() {
     {
       icon: Lock,
       title: 'Meus arquivos enviados ficam salvos na nuvem?',
-      body: 'Os dados e os arquivos do Cofre ficam no espaço autenticado da família no Supabase. A Edge Function grava o arquivo e devolve um link temporário para pré-visualizar.',
+      body: 'Os dados e os arquivos do Cofre ficam guardados com segurança no espaço privado da família e podem ser pré-visualizados com um link temporário.',
     },
     {
       icon: Sparkles,

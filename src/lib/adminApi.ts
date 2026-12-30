@@ -48,7 +48,7 @@ export interface AdminAuditRow {
 }
 
 async function invokeAdmin<T>(body: Record<string, unknown>): Promise<T> {
-  if (!supabase) throw new Error('Supabase is not configured')
+  if (!supabase) throw new Error('The family service is unavailable right now.')
   const { data, error } = await supabase.functions.invoke('nestora-admin', { body })
   if (error) throw error
   if (data?.error) throw new Error(String(data.error))

@@ -149,12 +149,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isSuperAdmin,
       syncStatus,
       signIn: async (email, password) => {
-        if (!supabase) throw new Error('Supabase is not configured')
+        if (!supabase) throw new Error('The family service is unavailable right now.')
         const { error } = await supabase.auth.signInWithPassword({ email, password })
         if (error) throw error
       },
       signUp: async (email, password, fullName) => {
-        if (!supabase) throw new Error('Supabase is not configured')
+        if (!supabase) throw new Error('The family service is unavailable right now.')
         const { error } = await supabase.auth.signUp({
           email,
           password,
