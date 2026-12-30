@@ -692,6 +692,10 @@ const ptBR = {
     signedUp: 'Conta criada. O espaço familiar está pronto.',
     genericError: 'Não foi possível autenticar agora.',
     syncError: 'Não foi possível sincronizar o espaço familiar.',
+    showPassword: 'Mostrar senha',
+    hidePassword: 'Ocultar senha',
+    backHome: 'Voltar para o site',
+    passwordHint: 'Mínimo de 6 caracteres.',
   },
   admin: {
     consoleTitle: 'Console Super Admin',

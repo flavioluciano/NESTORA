@@ -692,6 +692,10 @@ const enIE = {
     signedUp: 'Account created. The family workspace is ready.',
     genericError: 'Could not authenticate right now.',
     syncError: 'Could not sync the family workspace.',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    backHome: 'Back to the site',
+    passwordHint: 'At least 6 characters.',
   },
   admin: {
     consoleTitle: 'Super Admin console',
