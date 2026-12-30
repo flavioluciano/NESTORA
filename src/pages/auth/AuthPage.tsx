@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { NestoraLogo } from '@/components/brand/NestoraLogo'
@@ -9,8 +9,9 @@ import { useAuth } from '@/auth/AuthProvider'
 export function AuthPage() {
   const { t } = useTranslation()
   const location = useLocation()
+  const [searchParams] = useSearchParams()
   const { configured, ready, session, signIn, signUp, isSuperAdmin } = useAuth()
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin')
+  const [mode, setMode] = useState<'signin' | 'signup'>(searchParams.get('mode') === 'signup' ? 'signup' : 'signin')
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -58,7 +59,9 @@ export function AuthPage() {
     <div className="flex min-h-dvh items-center justify-center bg-[var(--bg)] px-4 py-10 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))]">
       <div className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-[var(--shadow-card)] sm:p-8">
         <div className="mb-6 flex justify-center">
-          <NestoraLogo size="lg" showTagline />
+          <Link to="/" aria-label="Nestora">
+            <NestoraLogo size="lg" showTagline />
+          </Link>
         </div>
         <h1 className="text-center font-serif text-[28px] text-[var(--fg)]">
           {mode === 'signin' ? t('auth.signInTitle') : t('auth.signUpTitle')}

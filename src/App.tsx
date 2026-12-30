@@ -2,15 +2,15 @@ import React from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { AuthProvider } from '@/auth/AuthProvider'
+import { FamilyLayout } from '@/auth/FamilyLayout'
 import { RequireAuth } from '@/auth/RequireAuth'
 import { RequireFamilyApp } from '@/auth/RequireFamilyApp'
 import { RequireSuperAdmin } from '@/auth/RequireSuperAdmin'
 import { ConfirmProvider } from '@/components/ui/ConfirmDialog'
 import { AppErrorBoundary } from '@/components/AppErrorBoundary'
 import { InstallPrompt } from '@/components/InstallPrompt'
-import { AppShell } from '@/components/layout/AppShell'
 import { AuthPage } from '@/pages/auth/AuthPage'
-import { DashboardPage } from '@/pages/dashboard/DashboardPage'
+import { HomeIndex } from '@/pages/marketing/HomeIndex'
 import { TimelinePage } from '@/pages/timeline/TimelinePage'
 import { InboxPage } from '@/pages/inbox/InboxPage'
 import { FinancesOverviewPage } from '@/pages/finances/FinancesOverviewPage'
@@ -74,16 +74,8 @@ export function App() {
             >
               <Route index element={<SuperAdminPage />} />
             </Route>
-            <Route
-              element={
-                <RequireAuth>
-                  <RequireFamilyApp>
-                    <AppShell />
-                  </RequireFamilyApp>
-                </RequireAuth>
-              }
-            >
-              <Route index element={<DashboardPage />} />
+            <Route element={<FamilyLayout />}>
+              <Route index element={<HomeIndex />} />
               <Route path="/intelligence" element={<IntelligencePage defaultTab="insights" />} />
               <Route path="/intelligence/assistant" element={<IntelligencePage defaultTab="assistant" />} />
               <Route path="/intelligence/savings" element={<IntelligencePage savingsOnly />} />
